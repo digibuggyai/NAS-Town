@@ -10,7 +10,6 @@ export function useAuth() {
     return () => window.removeEventListener(SESSION_EXPIRED, onExpired);
   }, []);
 
-
   useEffect(() => {
     if (!getToken()) return;
     let alive = true;
@@ -20,11 +19,9 @@ export function useAuth() {
     return () => { alive = false; };
   }, []);
 
-  const login = useCallback(async (email, password) => {
-    const { token, user } = await api.login(email, password);
+  const signIn = useCallback((token, user) => {
     setToken(token);
     setState({ user, loading: false, expired: false });
-    return user;
   }, []);
 
   const logout = useCallback(() => {
@@ -32,5 +29,5 @@ export function useAuth() {
     setState({ user: null, loading: false, expired: false });
   }, []);
 
-  return { ...state, login, logout };
+  return { ...state, signIn, logout };
 }

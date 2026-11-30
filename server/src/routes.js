@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import * as store from './db/store.js';
 import { PricingUnavailable, toProduct, toPublicPricing } from './pricing.js';
-import { issueToken, loginAllowed, requireSignedIn, verifyPassword } from './auth.js';
+import { rateLimit } from './rate-limit.js';
 import { emailLead } from './lead-emails.js';
 
 const router = Router();
@@ -47,7 +47,11 @@ router.get('/products/:slug', async (req, res) => {
   res.json(product);
 });
 
-router.post('/finder', async (req, res) => {
+const finderLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 30 });
+const enquiryLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 8 });
+const offerLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 6 });
+
+router.post('/finder', finderLimit, async (req, res) => {
   const storing = clean(req.body?.storing, 40);
   const capacity = clean(req.body?.capacity, 40);
   const work_style = clean(req.body?.work_style, 40);
@@ -57,17 +61,7 @@ router.post('/finder', async (req, res) => {
   res.status(201).json({ ok: true });
 });
 
-const enquiryHits = new Map();
-function enquiryAllowed(ip) {
-  const now = Date.now();
-  const recent = (enquiryHits.get(ip) ?? []).filter((t) => now - t < 10 * 60 * 1000);
-  recent.push(now);
-  enquiryHits.set(ip, recent);
-  return recent.length <= 8;
-}
-
-router.post('/enquiries', async (req, res) => {
-  if (!enquiryAllowed(req.ip)) return res.status(429).json({ error: 'Too many requests. Please try again in a few minutes.' });
+router.post('/enquiries', enquiryLimit, async (req, res) => {
   const b = req.body ?? {};
   const type = clean(b.type, 40);
   const name = clean(b.name, 120);
@@ -89,17 +83,7 @@ router.post('/enquiries', async (req, res) => {
 
 export const COUPON_VALUE_INR = 2000;
 
-const offerHits = new Map();
-function offerAllowed(ip) {
-  const now = Date.now();
-  const recent = (offerHits.get(ip) ?? []).filter((t) => now - t < 10 * 60 * 1000);
-  recent.push(now);
-  offerHits.set(ip, recent);
-  return recent.length <= 6;
-}
-
-router.post('/offers', async (req, res) => {
-  if (!offerAllowed(req.ip)) return res.status(429).json({ error: 'Too many requests. Please try again in a few minutes.' });
+router.post('/offers', offerLimit, async (req, res) => {
   const b = req.body ?? {};
   const name = clean(b.name, 120);
   const company = clean(b.company, 160) || null;
@@ -136,24 +120,6 @@ router.post('/offers', async (req, res) => {
   await store.createEnquiry(lead);
   res.status(201).json({ code: coupon.code, valueInr: coupon.valueInr, isNew: coupon.isNew });
   emailLead({ ...lead, payload: { ...lead.payload, isNewCoupon: coupon.isNew } });
-});
-
-router.post('/auth/login', async (req, res) => {
-  if (!loginAllowed(req.ip)) return res.status(429).json({ error: 'Too many attempts. Try again in a few minutes.' });
-  const email = clean(req.body?.email, 200)?.toLowerCase();
-  const password = typeof req.body?.password === 'string' ? req.body.password : '';
-  const user = email ? await store.findUserByEmail(email) : null;
-  if (!user || !verifyPassword(password, user.passwordHash)) {
-    if (user) await store.logChanges([{ editor: user.email, collection: 'sign-ins', itemLabel: user.email, field: '(failed sign-in)', after: `wrong password · ${req.ip}` }]);
-    return res.status(401).json({ error: 'Email or password is incorrect.' });
-  }
-  await store.logChanges([{ editor: user.email, collection: 'sign-ins', itemLabel: user.email, field: '(signed in)', after: `${user.role} · ${req.ip}` }]);
-  res.json({ token: issueToken(user), user: { id: user.id, email: user.email, name: user.name, role: user.role } });
-});
-
-router.get('/auth/me', requireSignedIn, (req, res) => {
-  const { sub, email, name, role } = req.user;
-  res.json({ user: { id: sub, email, name, role } });
 });
 
 export default router;

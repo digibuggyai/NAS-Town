@@ -10,16 +10,38 @@ import admin from './admin-routes.js';
 import { adminBlog, publicBlog } from './blog-routes.js';
 import { adminReviews, publicReviews } from './review-routes.js';
 import { bootstrapAdmin } from './auth.js';
+import authRoutes from './auth-routes.js';
+import { rateLimit } from './rate-limit.js';
 
 const app = express();
 const port = process.env.PORT || 4000;
 const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
+const production = process.env.NODE_ENV === 'production';
 
-const origins = (process.env.CORS_ORIGIN ?? '').split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean);
-app.use(cors({ origin: origins.length ? origins : true }));
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+    'Cross-Origin-Resource-Policy': 'cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+  });
+  if (production) res.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
+  if (req.path.startsWith('/api/')) res.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+  if (req.path.startsWith('/api/admin') || req.path.startsWith('/api/auth')) res.set('Cache-Control', 'no-store');
+  next();
+});
+
+const configured = (process.env.CORS_ORIGIN ?? '').split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean);
+const origins = configured.length ? configured : production ? ['https://nastown.com', 'https://www.nastown.com'] : true;
+app.use(cors({ origin: origins, maxAge: 600 }));
+app.use('/api', rateLimit({ windowMs: 5 * 60 * 1000, max: 600 }));
 app.use('/api/admin/blog', express.json({ limit: '1mb' }));
 app.use(express.json({ limit: '100kb' }));
-app.set('trust proxy', 1);
+app.use('/api', authRoutes);
 app.use('/api/admin', adminBlog);
 app.use('/api/admin', adminReviews);
 app.use('/api/admin', admin);

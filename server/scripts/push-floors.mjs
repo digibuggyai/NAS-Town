@@ -2,16 +2,35 @@ import 'dotenv/config';
 import fs from 'node:fs';
 
 const API = (process.env.PROD_API_URL || 'https://nas-town-production.up.railway.app').replace(/\/+$/, '') + '/api';
-const apply = process.argv[2] === 'apply';
+const args = process.argv.slice(2);
+const apply = args.includes('apply');
+const code = args.find((a) => /^\d{6}$/.test(a) || /^[A-Z0-9]{5}-[A-Z0-9]{5}$/i.test(a));
 const floors = JSON.parse(fs.readFileSync(new URL('../src/db/floors.local.json', import.meta.url), 'utf8'));
 
-const login = await fetch(`${API}/auth/login`, {
-  method: 'POST',
-  headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD }),
-});
-if (!login.ok) throw new Error(`Sign-in failed: ${login.status} ${await login.text()}`);
-const { token, user } = await login.json();
+const postJson = async (path, body) => {
+  const r = await fetch(`${API}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`${path} failed: ${r.status} ${data.error ?? ''}`);
+  return data;
+};
+
+const first = await postJson('/auth/login', { email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD });
+if (first.step !== 'totp') {
+  console.log(first.step === 'setup'
+    ? 'This account has not set up two-step sign in yet. Sign in once at /admin to set it up, then run this again.'
+    : `Sign-in needs another step (${first.step}). Finish signing in at /admin first.`);
+  process.exit(1);
+}
+if (!code) {
+  console.log('Two-step sign in: add the 6-digit code from your authenticator app, e.g.\n  node scripts/push-floors.mjs 123456\n  node scripts/push-floors.mjs apply 123456');
+  process.exit(1);
+}
+const done = await postJson('/auth/totp', { ticket: first.ticket, code });
+if (done.step !== 'done') {
+  console.log(`Finish signing in at /admin first (${done.step}).`);
+  process.exit(1);
+}
+const { token, user } = done;
 console.log(`signed in as ${user.email} (${user.role})`);
 const auth = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
 

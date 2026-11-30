@@ -328,24 +328,56 @@ export async function findUserByEmail(email) {
   return fromRow({}, rows[0]);
 }
 
-export async function listUsers() {
-  const strip = ({ passwordHash, ...u }) => u;
-  if (!pool) return mem.users.map(strip);
-  const { rows } = await pool.query('SELECT id, email, name, role, created_at FROM users ORDER BY created_at');
-  return rows.map((r) => fromRow({}, r));
+const USER_PUBLIC = 'id, email, name, role, created_at, totp_enabled, must_change_password, last_login_at, locked_until';
+const publicUser = ({ id, email, name, role, createdAt, totpEnabled, mustChangePassword, lastLoginAt, lockedUntil }) => ({
+  id, email, name, role, createdAt,
+  totpEnabled: Boolean(totpEnabled), mustChangePassword: Boolean(mustChangePassword), lastLoginAt: lastLoginAt ?? null, lockedUntil: lockedUntil ?? null,
+});
+const USER_SECURITY_FIELDS = {
+  passwordHash: 'password_hash', totpSecret: 'totp_secret', totpEnabled: 'totp_enabled', totpLastStep: 'totp_last_step',
+  recoveryCodes: 'recovery_codes', failedLogins: 'failed_logins', lockedUntil: 'locked_until', tokenVersion: 'token_version',
+  mustChangePassword: 'must_change_password', lastLoginAt: 'last_login_at',
+};
+const USER_DEFAULTS = {
+  totpSecret: null, totpEnabled: false, totpLastStep: null, recoveryCodes: null, failedLogins: 0,
+  lockedUntil: null, tokenVersion: 0, mustChangePassword: false, lastLoginAt: null,
+};
+
+export async function findUserById(id) {
+  if (!pool) return structuredClone(mem.users.find((u) => u.id === id) ?? null);
+  const { rows } = await pool.query('SELECT * FROM users WHERE id = $1', [id]);
+  return fromRow({}, rows[0]);
 }
 
-export async function createUser({ email, name, role, passwordHash }) {
+export async function updateUserSecurity(id, patch) {
+  const keys = Object.keys(patch).filter((k) => Object.hasOwn(USER_SECURITY_FIELDS, k));
+  if (!keys.length) return;
   if (!pool) {
-    const u = { id: nextId('users'), email, name, role, passwordHash, createdAt: new Date().toISOString() };
+    const u = mem.users.find((x) => x.id === id);
+    if (u) for (const k of keys) u[k] = patch[k];
+    return;
+  }
+  const sets = keys.map((k, i) => `${USER_SECURITY_FIELDS[k]} = $${i + 2}`).join(', ');
+  await pool.query(`UPDATE users SET ${sets} WHERE id = $1`, [id, ...keys.map((k) => patch[k])]);
+}
+
+export async function listUsers() {
+  if (!pool) return mem.users.map(publicUser);
+  const { rows } = await pool.query(`SELECT ${USER_PUBLIC} FROM users ORDER BY created_at`);
+  return rows.map((r) => publicUser(fromRow({}, r)));
+}
+
+export async function createUser({ email, name, role, passwordHash, mustChangePassword = false }) {
+  if (!pool) {
+    const u = { ...USER_DEFAULTS, id: nextId('users'), email, name, role, passwordHash, mustChangePassword, createdAt: new Date().toISOString() };
     mem.users.push(u);
-    return { id: u.id, email, name, role };
+    return publicUser(u);
   }
   const { rows } = await pool.query(
-    'INSERT INTO users (email, name, role, password_hash) VALUES ($1,$2,$3,$4) RETURNING id, email, name, role, created_at',
-    [email, name, role, passwordHash],
+    `INSERT INTO users (email, name, role, password_hash, must_change_password) VALUES ($1,$2,$3,$4,$5) RETURNING ${USER_PUBLIC}`,
+    [email, name, role, passwordHash, mustChangePassword],
   );
-  return fromRow({}, rows[0]);
+  return publicUser(fromRow({}, rows[0]));
 }
 
 export async function deleteUser(id) {

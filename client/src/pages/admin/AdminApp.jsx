@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useSearchParams } from 'react-router';
-import { Download, Eye, EyeOff, Loader2, LogOut, Trash2 } from 'lucide-react';
+import { Download, Loader2, LogOut, ShieldCheck, Trash2 } from 'lucide-react';
 import { Logo } from '../../components/Navbar.jsx';
 import CatalogueTable, { SettingsForm } from '../../components/admin/CatalogueTable.jsx';
 import Configurator from '../../components/configurator/Configurator.jsx';
@@ -11,6 +11,7 @@ import CouponsPanel from '../../components/admin/CouponsPanel.jsx';
 import { api } from '../../lib/api.js';
 import { useAuth } from '../../lib/useAuth.js';
 import Seo from '../../components/Seo.jsx';
+import StaffLogin, { PASSWORD_HELP, PasswordInput, RecoveryCodes } from '../../components/admin/StaffLogin.jsx';
 
 export default function AdminApp() {
   const auth = useAuth();
@@ -22,55 +23,11 @@ export default function AdminApp() {
       {auth.loading ? (
         <div className="grid min-h-screen place-items-center"><Loader2 className="size-6 animate-spin text-muted" /></div>
       ) : !auth.user ? (
-        <Login onLogin={auth.login} expired={auth.expired} />
+        <StaffLogin onSignedIn={auth.signIn} expired={auth.expired} />
       ) : (
-        <Shell user={auth.user} onLogout={auth.logout} />
+        <Shell user={auth.user} onLogout={auth.logout} onSignIn={auth.signIn} />
       )}
     </>
-  );
-}
-
-function Login({ onLogin, expired }) {
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  async function submit(e) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    setBusy(true);
-    setError('');
-    try { await onLogin(f.get('email'), f.get('password')); } catch (err) { setError(err.message); } finally { setBusy(false); }
-  }
-  return (
-    <div className="grid min-h-screen place-items-center px-4">
-      <form onSubmit={submit} className="glass w-full max-w-sm rounded-xl p-7">
-        <Logo />
-        <h1 className="mt-6 text-xl font-medium">Staff sign in</h1>
-        <p className="mt-1 text-sm text-muted">Price manager and sales configurator.</p>
-        {expired && !error && <p role="status" className="mt-4 rounded-lg bg-surface px-3 py-2 text-sm text-muted">Your session ended. Please sign in again.</p>}
-        <label className="mt-6 block">
-          <span className="mb-1.5 block text-sm text-muted">Email</span>
-          <input name="email" type="email" required autoComplete="username" className="field" />
-        </label>
-        <label className="mt-3 block">
-          <span className="mb-1.5 block text-sm text-muted">Password</span>
-          <span className="relative block">
-            <input name="password" type={showPassword ? 'text' : 'password'} required autoComplete="current-password" className="field pr-11" />
-            <button
-              type="button"
-              onClick={() => setShowPassword((s) => !s)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-              aria-pressed={showPassword}
-              className="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-subtle transition-colors hover:bg-surface hover:text-fg"
-            >
-              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-            </button>
-          </span>
-        </label>
-        {error && <p role="alert" className="mt-3 text-sm text-error">{error}</p>}
-        <button disabled={busy} className="btn btn-primary mt-6 w-full">{busy ? 'Signing in…' : 'Sign in'}</button>
-      </form>
-    </div>
   );
 }
 
@@ -80,7 +37,7 @@ const ROLE_INFO = {
   blog: { label: 'Blog admin', help: 'The blog only: write, edit, publish and delete posts.' },
 };
 
-function Shell({ user, onLogout }) {
+function Shell({ user, onLogout, onSignIn }) {
   const admin = user.role === 'admin';
   const sales = admin || user.role === 'sales';
   const blog = admin || user.role === 'blog';
@@ -95,6 +52,7 @@ function Shell({ user, onLogout }) {
     blog && ['Blog', '/admin/blog'],
     admin && ['Reviews', '/admin/reviews'],
     admin && ['Users', '/admin/users'],
+    ['Account', '/admin/account'],
   ].filter(Boolean);
 
   return (
@@ -127,6 +85,7 @@ function Shell({ user, onLogout }) {
           {blog && <Route path="blog" element={<BlogManager />} />}
           {admin && <Route path="reviews" element={<ReviewsManager />} />}
           {admin && <Route path="users" element={<Users me={user} />} />}
+          <Route path="account" element={<Account user={user} onSignIn={onSignIn} onLogout={onLogout} />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>
       </main>
@@ -325,6 +284,84 @@ function ChangeLog() {
   );
 }
 
+function Account({ user, onSignIn, onLogout }) {
+  const [msg, setMsg] = useState({ password: '', codes: '' });
+  const [codes, setCodes] = useState(null);
+  const say = (k, text) => setMsg((m) => ({ ...m, [k]: text }));
+
+  async function changePassword(e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    if (f.get('password') !== f.get('confirm')) return say('password', 'The two new passwords do not match.');
+    try {
+      const { token, user: fresh } = await api.changePassword(f.get('current'), f.get('password'));
+      form.reset();
+      onSignIn(token, fresh);
+      say('password', 'Password changed. Every other device has been signed out.');
+    } catch (err) { say('password', err.message); }
+  }
+
+  async function regenerate(e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    try {
+      const { recoveryCodes } = await api.newRecoveryCodes(new FormData(form).get('password'));
+      form.reset();
+      setCodes(recoveryCodes);
+      say('codes', 'New codes created. Your old recovery codes no longer work.');
+    } catch (err) { say('codes', err.message); }
+  }
+
+  async function signOutEverywhere() {
+    if (!confirm('Sign out on every device, including this one?')) return;
+    try { await api.logoutAll(); } catch { }
+    onLogout();
+  }
+
+  return (
+    <section className="grid gap-6 lg:grid-cols-2">
+      <div className="lg:col-span-2">
+        <h1 className="text-2xl font-medium tracking-tight">Your account</h1>
+        <p className="mt-1 text-sm text-muted">{user.email} · {ROLE_INFO[user.role]?.label ?? user.role}</p>
+      </div>
+
+      <form onSubmit={changePassword} className="glass rounded-xl p-5">
+        <h2 className="font-medium">Change password</h2>
+        <p className="mt-1 text-xs text-subtle">{PASSWORD_HELP}</p>
+        <div className="mt-4 grid gap-3">
+          <PasswordInput name="current" autoComplete="current-password" placeholder="Current password" />
+          <PasswordInput name="password" autoComplete="new-password" placeholder="New password" minLength={12} />
+          <PasswordInput name="confirm" autoComplete="new-password" placeholder="New password again" minLength={12} />
+        </div>
+        {msg.password && <p role="status" className="mt-3 text-sm text-muted">{msg.password}</p>}
+        <button className="btn btn-primary mt-4 !py-2">Change password</button>
+      </form>
+
+      <div className="glass rounded-xl p-5">
+        <h2 className="flex items-center gap-2 font-medium"><ShieldCheck className="size-4 text-success" /> Two-step sign in is on</h2>
+        <p className="mt-1 text-sm text-muted">You have {user.recoveryCodesLeft ?? 0} unused recovery codes. Make new ones if you have used most of them or think they were seen by someone else.</p>
+        {codes ? (
+          <div className="mt-4"><RecoveryCodes codes={codes} /></div>
+        ) : (
+          <form onSubmit={regenerate} className="mt-4 grid gap-3">
+            <PasswordInput name="password" autoComplete="current-password" placeholder="Your password to confirm" />
+            <button className="btn btn-secondary !py-2">Make new recovery codes</button>
+          </form>
+        )}
+        {msg.codes && <p role="status" className="mt-3 text-sm text-muted">{msg.codes}</p>}
+        <p className="mt-4 text-xs text-subtle">Lost your phone? Sign in with a recovery code, or ask an admin to reset your two-step sign in from the Users page.</p>
+      </div>
+
+      <div className="glass rounded-xl p-5 lg:col-span-2">
+        <h2 className="font-medium">Sessions</h2>
+        <p className="mt-1 text-sm text-muted">Sessions end on their own after 8 hours. If you signed in on a shared or lost computer, end every session now.</p>
+        <button onClick={signOutEverywhere} className="btn btn-secondary mt-4 !py-2"><LogOut className="size-4" /> Sign out everywhere</button>
+      </div>
+    </section>
+  );
+}
+
 function Users({ me }) {
   const { data, error, reload } = useLoad(api.users);
   const [msg, setMsg] = useState('');
@@ -342,6 +379,11 @@ function Users({ me }) {
     if (!confirm(`Remove ${u.email}?`)) return;
     try { await api.deleteUser(u.id); reload(); } catch (err) { alert(err.message); }
   }
+  async function resetSecurity(u) {
+    if (!confirm(`Reset two-step sign in for ${u.email}? They will be signed out everywhere, unlocked, and must scan a new QR code at their next sign in.`)) return;
+    try { await api.resetSecurity(u.id); setMsg(`${u.email} must set up two-step sign in again.`); reload(); } catch (err) { alert(err.message); }
+  }
+  const locked = (u) => u.lockedUntil && new Date(u.lockedUntil) > new Date();
   if (error) return <p className="text-error">{error.message}</p>;
   return (
     <section className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
@@ -354,7 +396,16 @@ function Users({ me }) {
           {data?.map((u) => (
             <li key={u.id} className="glass flex items-center gap-3 rounded-lg px-4 py-3 text-sm">
               <span className="rounded-full bg-surface px-2 py-0.5 text-xs whitespace-nowrap">{ROLE_INFO[u.role]?.label ?? u.role}</span>
-              <span className="flex-1">{u.email}{u.name ? <span className="text-muted"> · {u.name}</span> : null}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{u.email}{u.name ? <span className="text-muted"> · {u.name}</span> : null}</span>
+                <span className="mt-0.5 flex flex-wrap gap-1.5 text-xs">
+                  <span className={u.totpEnabled ? 'text-success' : 'text-warning'}>{u.totpEnabled ? '2FA on' : '2FA not set up yet'}</span>
+                  {u.mustChangePassword && <span className="text-warning">· temporary password</span>}
+                  {locked(u) && <span className="text-error">· locked after failed attempts</span>}
+                  {u.lastLoginAt && <span className="text-subtle">· last sign in {new Date(u.lastLoginAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</span>}
+                </span>
+              </span>
+              {u.id !== me.id && (u.totpEnabled || locked(u)) && <button onClick={() => resetSecurity(u)} className="text-xs whitespace-nowrap text-subtle hover:text-warning">Reset 2FA</button>}
               {u.id !== me.id && <button onClick={() => remove(u)} className="text-xs text-subtle hover:text-error">Remove</button>}
             </li>
           ))}
@@ -371,7 +422,8 @@ function Users({ me }) {
               {Object.entries(ROLE_INFO).map(([k, r]) => <option key={k} value={k}>{r.label}: {r.help}</option>)}
             </select>
           </label>
-          <input name="password" type="password" required minLength={10} placeholder="Temporary password (10+ characters)" autoComplete="new-password" className="field !py-2 text-sm" />
+          <input name="password" type="password" required minLength={12} placeholder="Temporary password (12+ characters, letters and numbers)" autoComplete="new-password" className="field !py-2 text-sm" />
+          <p className="text-xs text-subtle">They must choose their own password and set up two-step sign in the first time they sign in.</p>
         </div>
         {msg && <p className="mt-3 text-sm text-muted">{msg}</p>}
         <button className="btn btn-primary mt-4 !py-2">Create account</button>

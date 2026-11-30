@@ -2,7 +2,7 @@ import { Router } from 'express';
 import * as store from './db/store.js';
 import { COLLECTIONS, SETTINGS_FIELDS, clean } from './db/collections.js';
 import { PricingUnavailable, invalidatePricing, toSalesPricing } from './pricing.js';
-import { ROLES, hashPassword, requireAdmin, requireStaff } from './auth.js';
+import { ROLES, hashPassword, passwordProblem, requireAdmin, requireStaff } from './auth.js';
 import { NEW_MODEL_PAGES, PAGE_KEYS, PRODUCT_PAGES } from './placements.js';
 
 const router = Router();
@@ -122,7 +122,11 @@ router.get('/change-log', requireAdmin, async (req, res) => {
 router.get('/price-sheet.csv', requireAdmin, async (req, res) => {
   const [models, drives, upgrades, settings] = await Promise.all([store.list('models'), store.list('drives'), store.list('upgrades'), store.getSettings()]);
   await store.logChanges([{ editor: req.user.email, collection: 'exports', itemLabel: 'Internal price sheet (CSV)', field: '(downloaded)', after: 'downloaded' }]);
-  const esc = (v) => (v == null ? '' : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
+  const safe = (v) => (v == null ? '' : /^[=+\-@\t\r]/.test(String(v)) ? `'${v}` : String(v));
+  const esc = (v) => {
+    const s = safe(v);
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
   const rows = [
     ['INTERNAL - contains floor prices. Do not share outside the company.'],
     [],
@@ -148,16 +152,35 @@ router.post('/users', requireAdmin, async (req, res) => {
   const password = String(req.body?.password ?? '');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email.' });
   if (!ROLES.includes(role)) return res.status(400).json({ error: 'Choose a role: admin, sales or blog.' });
-  if (password.length < 10) return res.status(400).json({ error: 'Password must be at least 10 characters.' });
+  const problem = passwordProblem(password, email);
+  if (problem) return res.status(400).json({ error: problem });
   if (await store.findUserByEmail(email)) return res.status(409).json({ error: 'That email already has an account.' });
-  const user = await store.createUser({ email, name, role, passwordHash: hashPassword(password) });
+  const user = await store.createUser({ email, name, role, passwordHash: hashPassword(password), mustChangePassword: true });
   await store.logChanges([{ editor: req.user.email, collection: 'users', itemId: user.id, itemLabel: email, field: '(created)', after: role }]);
   res.status(201).json(user);
+});
+
+router.post('/users/:id/reset-security', requireAdmin, async (req, res) => {
+  const id = Number(req.params.id);
+  if (id === req.user.sub) return res.status(400).json({ error: 'Use your own account settings to change your 2FA.' });
+  const user = await store.findUserById(id);
+  if (!user) return res.status(404).json({ error: 'User not found.' });
+  await store.updateUserSecurity(id, {
+    totpSecret: null, totpEnabled: false, totpLastStep: null, recoveryCodes: null,
+    failedLogins: 0, lockedUntil: null, tokenVersion: (user.tokenVersion ?? 0) + 1,
+  });
+  await store.logChanges([{
+    editor: req.user.email, collection: 'users', itemId: id, itemLabel: user.email,
+    field: '(2FA reset and unlocked)', after: 'must set up 2FA again; signed out everywhere',
+  }]);
+  res.json({ ok: true });
 });
 
 router.delete('/users/:id', requireAdmin, async (req, res) => {
   const id = Number(req.params.id);
   if (id === req.user.sub) return res.status(400).json({ error: 'You cannot remove your own account.' });
+  const target = await store.findUserById(id);
+  if (target?.role === 'admin' && (await store.countAdmins()) <= 1) return res.status(400).json({ error: 'You cannot remove the last admin.' });
   const removed = await store.deleteUser(id);
   if (!removed) return res.status(404).json({ error: 'User not found.' });
   await store.logChanges([{ editor: req.user.email, collection: 'users', itemId: id, itemLabel: removed.email, field: '(deleted)', before: removed.role, after: 'deleted' }]);

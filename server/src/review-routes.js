@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import * as store from './db/store.js';
 import { requireAdmin } from './auth.js';
+import { limiter } from './rate-limit.js';
 
 export const publicReviews = Router();
 export const adminReviews = Router();
@@ -57,14 +58,7 @@ publicReviews.get('/reviews', async (_req, res) => {
   res.json({ reviews, count: reviews.length, average });
 });
 
-const hits = new Map();
-function allowed(ip) {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 60 * 60 * 1000);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length <= 3;
-}
+const allowed = limiter({ windowMs: 60 * 60 * 1000, max: 3 });
 
 publicReviews.post('/reviews', async (req, res) => {
   const b = req.body ?? {};

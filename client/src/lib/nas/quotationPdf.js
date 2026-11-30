@@ -1,5 +1,6 @@
 import { RAID_INFO, inr } from './logic.js';
 import { digibuggy } from '../../data/site.js';
+import { printWhenReady } from './printWindow.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -187,12 +188,8 @@ export function openQuotationPdf({ ref, build, price, lines, raid, speed, validD
     <span>NASTOWN, a DigiBuggy company · ${esc(digibuggy.address)} · nastown.com<br>This is a computer-generated quotation and does not need a signature.</span>
     <span style="display:flex;align-items:center;gap:6px">NASTOWN by <img src="${origin}/digibuggy-logo.svg" alt="DigiBuggy"></span>
   </div>
-  <script>
-    function go() { setTimeout(function () { window.print(); }, 300); }
-    var imgs = Array.prototype.slice.call(document.images);
-    Promise.all(imgs.map(function (i) { return i.complete ? 0 : new Promise(function (r) { i.onload = i.onerror = r; }); })).then(go);
-  </script>
 </body></html>`);
   win.document.close();
+  printWhenReady(win);
   return true;
 }

@@ -40,6 +40,12 @@ export const api = {
   offer: (data) => request('/offers', body('POST', data)),
 
   login: (email, password) => request('/auth/login', body('POST', { email, password })),
+  totp: (ticket, code) => request('/auth/totp', body('POST', { ticket, code })),
+  firstPassword: (ticket, password) => request('/auth/first-password', body('POST', { ticket, password })),
+  changePassword: (current, password) => request('/auth/password', { auth: true, ...body('POST', { current, password }) }),
+  newRecoveryCodes: (password) => request('/auth/recovery-codes', { auth: true, ...body('POST', { password }) }),
+  logoutAll: () => request('/auth/logout-all', { auth: true, method: 'POST' }),
+  resetSecurity: (id) => request(`/admin/users/${id}/reset-security`, { auth: true, method: 'POST' }),
   me: () => request('/auth/me', { auth: true }),
 
   salesPricing: () => request('/admin/nas/pricing', { auth: true }),
