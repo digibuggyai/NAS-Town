@@ -41,7 +41,7 @@ export async function emailStaffInvite({ email, name, role, password, invitedBy,
     <p style="margin:22px 0 0"><a href="${signIn}" style="background:#1d4ed8;color:#fff;text-decoration:none;padding:11px 20px;border-radius:999px;font-size:14px">Sign in to NASTOWN</a></p>
     <p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#64748b">Keep this password private and do not forward this email. It stops working once you choose your own password, or after 72 hours. If you were not expecting this email, ignore it and tell ${esc(invitedBy)}.</p>
   </div>
-  <p style="font-size:12px;color:#64748b;margin:16px 4px 0">NASTOWN, a DigiBuggy (DGB India) company · 207, Mansarovar Building, Nehru Place, New Delhi 110019</p>
+  <p style="font-size:12px;color:#64748b;margin:16px 4px 0">NASTOWN, a DigiBuggy company (DigiBuggy Global Technologies LLP) · 207, Mansarovar Building, Nehru Place, New Delhi 110019</p>
 </div></body></html>`;
 
   const text = [
@@ -55,6 +55,9 @@ export async function emailStaffInvite({ email, name, role, password, invitedBy,
     `Valid until: ${expires} (72 hours)`,
     '',
     'At your first sign-in you will set up an authenticator app (Google or Microsoft Authenticator), save your recovery codes and choose your own password.',
+    '',
+    'NASTOWN, a DigiBuggy company (DigiBuggy Global Technologies LLP)',
+    '207, Mansarovar Building, Nehru Place, New Delhi 110019',
   ].join('\n');
 
   return sendMail({ to: email, subject, html, text });

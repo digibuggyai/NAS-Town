@@ -39,7 +39,7 @@ export default function About() {
           <p className="text-lg leading-relaxed">
             NASTOWN is a{' '}
             <a href={parentCompany.site} target="_blank" rel="noopener noreferrer" className="link">{parentCompany.name}</a>{' '}
-            (<a href={parentCompany.dgbSite} target="_blank" rel="noopener noreferrer" className="link">{parentCompany.alsoKnownAs}</a>) company.
+            company ({parentCompany.legalName}).
             {parentCompany.name} builds custom PCs and storage in Nehru Place, New Delhi, and NASTOWN brings that hardware experience to NAS: choosing it, setting it up and supporting it.
           </p>
         </Reveal>
@@ -64,7 +64,7 @@ export default function About() {
             <a href={digibuggy.site} target="_blank" rel="noopener" className="inline-block">
               <img src="/digibuggy-logo.svg" alt="Digibuggy" width="218" height="25" className="h-5 w-auto invert" />
             </a>
-            <p className="mt-3 text-sm text-muted">NASTOWN is a {parentCompany.name} ({parentCompany.alsoKnownAs}) company: custom PC and storage builders in Nehru Place, New Delhi.</p>
+            <p className="mt-3 text-sm text-muted">NASTOWN is a {parentCompany.name} company ({parentCompany.legalName}): custom PC and storage builders in Nehru Place, New Delhi.</p>
             <dl className="mt-5 grid gap-2 text-sm">
               <div className="flex gap-3"><dt className="w-20 text-subtle">Email</dt><dd><a href={`mailto:${digibuggy.email}`} className="hover:text-accent">{digibuggy.email}</a></dd></div>
               <div className="flex gap-3"><dt className="w-20 text-subtle">WhatsApp</dt><dd><a href={digibuggy.socials[0].href} target="_blank" rel="noopener" className="hover:text-accent">{digibuggy.whatsapp}</a></dd></div>

@@ -84,7 +84,7 @@ export default function Footer() {
               <a href={parentCompany.site} target="_blank" rel="noopener noreferrer" className="group inline-flex items-center" aria-label="DigiBuggy">
                 <img src="/digibuggy-logo.svg" alt="DigiBuggy" width="218" height="25" loading="lazy" decoding="async" className="h-3.5 w-auto opacity-80 transition-opacity group-hover:opacity-100" />
               </a>
-              <span>(<a href={parentCompany.dgbSite} target="_blank" rel="noopener noreferrer" className="hover:text-fg">{parentCompany.alsoKnownAs}</a>)</span> company
+              <span>company ({parentCompany.legalName})</span>
             </p>
             <ul className="flex gap-1">
               {digibuggy.socials.map(({ label, href }) => {
@@ -100,7 +100,7 @@ export default function Footer() {
             </ul>
           </div>
           <div className="flex flex-wrap items-center gap-x-5 pr-20 text-xs text-subtle [&>a]:py-2.5 md:[&>a]:py-1">
-            <span>© {new Date().getFullYear()} NASTOWN. All rights reserved.</span>
+            <span>© {new Date().getFullYear()} {parentCompany.legalName}. All rights reserved.</span>
             <Link to="/privacy" className="hover:text-fg">Privacy Policy</Link>
             <Link to="/terms" className="hover:text-fg">Terms &amp; Conditions</Link>
             <Link to="/sitemap" className="hover:text-fg">Sitemap</Link>

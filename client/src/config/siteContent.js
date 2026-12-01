@@ -9,9 +9,8 @@ export const customers = [];
 
 export const parentCompany = {
   name: 'DigiBuggy',
-  alsoKnownAs: 'DGB India',
+  legalName: 'DigiBuggy Global Technologies LLP',
   site: 'https://digibuggy.com/',
-  dgbSite: 'https://dgbindia.com/',
 };
 
 export const groupBrands = [

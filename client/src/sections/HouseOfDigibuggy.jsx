@@ -11,7 +11,7 @@ export default function HouseOfDigibuggy() {
         <p className="eyebrow mb-3">House of {parentCompany.name}</p>
         <h2 className="h-section">Part of a bigger family</h2>
         <p className="mt-4 text-lg leading-relaxed">
-          NASTOWN is a {parentCompany.name} ({parentCompany.alsoKnownAs}) company, based in Nehru Place, New Delhi. The same group, the same people behind it.
+          NASTOWN is a {parentCompany.name} company ({parentCompany.legalName}), based in Nehru Place, New Delhi. The same group, the same people behind it.
         </p>
       </Reveal>
       <ul className={`mt-10 grid gap-5 sm:grid-cols-2 ${brands.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>

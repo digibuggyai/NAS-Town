@@ -1,6 +1,7 @@
 import { RAID_INFO, inr } from './logic.js';
 import { digibuggy } from '../../data/site.js';
 import { printWhenReady } from './printWindow.js';
+import { parentCompany } from '../../config/siteContent.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -57,7 +58,7 @@ export function openEstimatePdf({ ref, build, price, lines, raid, speed, mode, t
   </table>
   <div class="total"><span>Estimated total (GST inclusive)</span><strong>${inr(price.total)}</strong></div>
   <p class="notes">Prices include GST and come from our live price list. This is an estimate: availability and final pricing are confirmed in your formal quotation.</p>
-  <div class="foot">NASTOWN by Digibuggy · ${esc(digibuggy.address)}<br>WhatsApp ${esc(digibuggy.whatsapp)} · ${esc(digibuggy.email)} · ${esc(origin.replace(/^https?:\/\//, ''))}</div>
+  <div class="foot">NASTOWN, a DigiBuggy company (${esc(parentCompany.legalName)}) · ${esc(digibuggy.address)}<br>WhatsApp ${esc(digibuggy.whatsapp)} · ${esc(digibuggy.email)} · ${esc(origin.replace(/^https?:\/\//, ''))}</div>
 </body></html>`);
   win.document.close();
   printWhenReady(win);

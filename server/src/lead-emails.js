@@ -45,7 +45,7 @@ const wrap = (inner) => `<!doctype html><html><body style="margin:0;background:#
 <div style="max-width:620px;margin:0 auto;padding:24px">
   <p style="font-size:18px;font-weight:700;letter-spacing:2px;color:#0f172a;margin:0 0 16px">NASTOWN</p>
   <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:24px">${inner}</div>
-  <p style="font-size:12px;color:#64748b;margin:16px 4px 0">NASTOWN, a DigiBuggy (DGB India) company · 207, Mansarovar Building, Nehru Place, New Delhi 110019 · <a href="${SITE}" style="color:#3a67ff">${SITE.replace(/^https?:\/\//, '')}</a></p>
+  <p style="font-size:12px;color:#64748b;margin:16px 4px 0">NASTOWN, a DigiBuggy company (DigiBuggy Global Technologies LLP) · 207, Mansarovar Building, Nehru Place, New Delhi 110019 · <a href="${SITE}" style="color:#3a67ff">${SITE.replace(/^https?:\/\//, '')}</a></p>
 </div></body></html>`;
 
 const kv = (pairs) => `<table style="border-collapse:collapse;width:100%;font-size:14px">${pairs

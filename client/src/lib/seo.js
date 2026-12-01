@@ -35,9 +35,9 @@ export function siteJsonLd(siteUrl) {
         parentOrganization: {
           '@type': 'Organization',
           name: parentCompany.name,
-          alternateName: parentCompany.alsoKnownAs,
+          legalName: parentCompany.legalName,
           url: parentCompany.site,
-          sameAs: [parentCompany.dgbSite, ...digibuggy.socials.filter((s) => s.label !== 'WhatsApp').map((s) => s.href)],
+          sameAs: digibuggy.socials.filter((s) => s.label !== 'WhatsApp').map((s) => s.href),
         },
       },
       {
