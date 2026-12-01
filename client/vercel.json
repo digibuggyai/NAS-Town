@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build",
+  "trailingSlash": false,
   "redirects": [
     {
       "source": "/brands/other",
@@ -50,6 +51,86 @@
     {
       "source": "/resources/how-to",
       "destination": "/resources/blog",
+      "statusCode": 301
+    },
+    {
+      "source": "/product/:slug*",
+      "destination": "/products",
+      "statusCode": 301
+    },
+    {
+      "source": "/product-category/:slug*",
+      "destination": "/products",
+      "statusCode": 301
+    },
+    {
+      "source": "/product-tag/:slug*",
+      "destination": "/products",
+      "statusCode": 301
+    },
+    {
+      "source": "/shop",
+      "destination": "/products",
+      "statusCode": 301
+    },
+    {
+      "source": "/shop/:slug*",
+      "destination": "/products",
+      "statusCode": 301
+    },
+    {
+      "source": "/cart",
+      "destination": "/products",
+      "statusCode": 301
+    },
+    {
+      "source": "/checkout",
+      "destination": "/products",
+      "statusCode": 301
+    },
+    {
+      "source": "/my-account",
+      "destination": "/",
+      "statusCode": 301
+    },
+    {
+      "source": "/my-account/:slug*",
+      "destination": "/",
+      "statusCode": 301
+    },
+    {
+      "source": "/about-us",
+      "destination": "/about",
+      "statusCode": 301
+    },
+    {
+      "source": "/contact-us",
+      "destination": "/about#contact",
+      "statusCode": 301
+    },
+    {
+      "source": "/support",
+      "destination": "/services",
+      "statusCode": 301
+    },
+    {
+      "source": "/ntassure",
+      "destination": "/services/amc",
+      "statusCode": 301
+    },
+    {
+      "source": "/home",
+      "destination": "/",
+      "statusCode": 301
+    },
+    {
+      "source": "/category/:slug*",
+      "destination": "/resources/blog",
+      "statusCode": 301
+    },
+    {
+      "source": "/wp-content/:slug*",
+      "destination": "/",
       "statusCode": 301
     }
   ],
