@@ -67,7 +67,8 @@ export default function About() {
             <p className="mt-3 text-sm text-muted">NASTOWN is a {parentCompany.name} company ({parentCompany.legalName}): custom PC and storage builders in Nehru Place, New Delhi.</p>
             <dl className="mt-5 grid gap-2 text-sm">
               <div className="flex gap-3"><dt className="w-20 text-subtle">Email</dt><dd><a href={`mailto:${digibuggy.email}`} className="hover:text-accent">{digibuggy.email}</a></dd></div>
-              <div className="flex gap-3"><dt className="w-20 text-subtle">WhatsApp</dt><dd><a href={digibuggy.socials[0].href} target="_blank" rel="noopener" className="hover:text-accent">{digibuggy.whatsapp}</a></dd></div>
+              <div className="flex gap-3"><dt className="w-20 text-subtle">Phone</dt><dd><a href={digibuggy.telHref} className="hover:text-accent">{digibuggy.whatsapp}</a></dd></div>
+              <div className="flex gap-3"><dt className="w-20 text-subtle">WhatsApp</dt><dd><a href={digibuggy.whatsappHref} target="_blank" rel="noopener noreferrer" className="hover:text-accent">Chat on WhatsApp</a></dd></div>
             </dl>
           </div>
         </Reveal>

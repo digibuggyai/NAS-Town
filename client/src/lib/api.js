@@ -20,7 +20,12 @@ async function request(path, { auth = false, ...options } = {}) {
     const token = getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
   }
-  const res = await fetch(`${BASE}/api${path}`, { ...options, headers });
+  let res;
+  try {
+    res = await fetch(`${BASE}/api${path}`, { ...options, headers });
+  } catch {
+    throw new ApiError('We could not reach our server. Check your internet connection and try again.', 0);
+  }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && auth) {
     setToken(null);

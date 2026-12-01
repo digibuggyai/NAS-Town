@@ -31,6 +31,26 @@
       "source": "/faq",
       "destination": "/resources/faq",
       "statusCode": 301
+    },
+    {
+      "source": "/resources/guides",
+      "destination": "/resources/blog",
+      "statusCode": 301
+    },
+    {
+      "source": "/resources/comparisons",
+      "destination": "/resources/blog",
+      "statusCode": 301
+    },
+    {
+      "source": "/resources/reviews",
+      "destination": "/resources/blog",
+      "statusCode": 301
+    },
+    {
+      "source": "/resources/how-to",
+      "destination": "/resources/blog",
+      "statusCode": 301
     }
   ],
   "rewrites": [

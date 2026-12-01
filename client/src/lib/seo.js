@@ -113,11 +113,11 @@ export function staticPages(siteUrl) {
       jsonLd: crumbs(siteUrl, [['Resources', '/resources']]),
     },
     '/sitemap': {
-      title: 'Sitemap | NASTOWN',
+      title: 'Sitemap: All NAS Pages, Products and Guides | NASTOWN',
       description: 'Every page on NASTOWN: NAS products, solutions, brands, services, tools and resources.',
     },
-    '/privacy': { title: 'Privacy Policy | NASTOWN', description: 'NASTOWN privacy policy.', noindex: true },
-    '/terms': { title: 'Terms of Service | NASTOWN', description: 'NASTOWN terms of service.', noindex: true },
+    '/privacy': { title: 'Privacy Policy | NASTOWN', description: 'What personal data NASTOWN collects through its enquiry, quotation, coupon and review forms, how it is used, and your rights under India’s DPDP Act.' },
+    '/terms': { title: 'Terms & Conditions | NASTOWN', description: 'Terms for using nastown.com: GST-inclusive prices, configurator estimates, coupons, warranty, Delhi NCR installation and governing law.' },
   };
 
   for (const s of solutions) {
@@ -168,7 +168,6 @@ export function staticPages(siteUrl) {
         mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
       });
     }
-    if (r.upcoming) page.noindex = true;
     pages[`/resources/${r.slug}`] = page;
   }
 
@@ -240,7 +239,7 @@ const KEYWORDS = {
   },
   '/brands/asustor': {
     title: 'Asustor NAS Price in India | NASTOWN',
-    description: 'Asustor NAS in India with the easy ADM operating system: compare it with Synology and QNAP on features and price, and get it configured and installed by our team in Delhi.',
+    description: 'Asustor NAS in India with the easy ADM system: compare it with Synology and QNAP on features and price, configured and installed by our Delhi team.',
   },
   '/rent': {
     title: 'NAS on Rent in Delhi: Short-Term Storage Rental | NASTOWN',
@@ -252,7 +251,7 @@ const KEYWORDS = {
   },
   '/services/installation': {
     title: 'NAS Installation & Setup Service in Delhi | NASTOWN',
-    description: 'Professional on-site NAS installation in Delhi NCR for Synology and QNAP: drives, storage pools, users, shared folders, remote access and alerts, set up right from day one.',
+    description: 'On-site NAS installation in Delhi NCR for Synology and QNAP: drives, storage pools, users, shared folders, remote access and alerts, set up right.',
   },
   '/services/migration': {
     title: 'NAS Data Migration Service | NASTOWN',
@@ -350,11 +349,18 @@ function customSchema(json) {
   try { const d = JSON.parse(json); return (Array.isArray(d) ? d : [d]).filter((x) => x && x['@type']); } catch { return []; }
 }
 
+function postTitle(post) {
+  const base = String(post.metaTitle || post.title || '').trim();
+  if (/nastown/i.test(base)) return base;
+  for (const suffix of [' | NASTOWN Blog', ' | NASTOWN']) if ((base + suffix).length <= 60) return base + suffix;
+  return base;
+}
+
 export function postMeta(post, siteUrl, cover) {
   const path = `/blog/${post.slug}`;
   const faqs = (post.faqs ?? []).filter((f) => f.q && f.a);
   return {
-    title: post.metaTitle || `${post.title} | NASTOWN Blog`,
+    title: postTitle(post),
     description: clip(post.metaDescription || post.excerpt || post.title),
     keywords: post.metaKeywords || undefined,
     path,

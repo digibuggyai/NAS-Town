@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
-import { MapPin, Menu, MessageCircle, SlidersHorizontal, X } from 'lucide-react';
+import { MapPin, Menu, MessageCircle, Phone, SlidersHorizontal, X } from 'lucide-react';
 import { digibuggy, nav, waLink } from '../data/site.js';
 import { experienceZone, quoteText } from '../config/siteContent.js';
 import { gsap, lockScroll, reducedMotion, useGSAP } from '../lib/motion.js';
@@ -30,6 +30,12 @@ export default function Navbar() {
   useEffect(() => setOpen(false), [pathname]);
   useEffect(closeDropdowns, [key]);
   useEffect(() => lockScroll(open), [open]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -95,7 +101,7 @@ export default function Navbar() {
           <ul className="rule-list">
             {nav.map(({ label, to, highlight }) => (
               <li key={to}>
-                <Link to={to} className={highlight ? 'nav-glow my-2 flex min-h-12 items-center justify-center gap-2 px-5 py-3 text-lg font-medium' : 'flex min-h-12 items-center gap-2 py-3 text-lg'}>
+                <Link to={to} onClick={() => setOpen(false)} className={highlight ? 'nav-glow my-2 flex min-h-12 items-center justify-center gap-2 px-5 py-3 text-lg font-medium' : 'flex min-h-12 items-center gap-2 py-3 text-lg'}>
                   {highlight && <SlidersHorizontal className="size-4" aria-hidden />}
                   {label}
                 </Link>
@@ -104,6 +110,7 @@ export default function Navbar() {
           </ul>
           <div className="menu-cta mt-6 grid gap-2">
             <a href={waLink(quoteText)} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp"><MessageCircle className="size-4" /> Get a free quote on WhatsApp</a>
+            <a href={digibuggy.telHref} className="btn btn-secondary"><Phone className="size-4" /> Call {digibuggy.whatsapp}</a>
           </div>
           <a href={digibuggy.mapsHref} target="_blank" rel="noopener noreferrer" className="mt-6 flex items-center gap-2 text-sm text-subtle hover:text-fg">
             <MapPin className="size-4" aria-hidden /> {experienceZone.name}: {digibuggy.addressShort}

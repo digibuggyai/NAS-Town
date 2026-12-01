@@ -50,8 +50,12 @@ export default function Footer() {
               </dl>
               <dl className="flex flex-wrap gap-x-6 gap-y-2.5">
                 <div>
-                  <dt className="eyebrow !text-xs">WhatsApp</dt>
-                  <dd className="mt-0.5"><a href={digibuggy.whatsappHref} target="_blank" rel="noopener" className="link">{digibuggy.whatsapp}</a></dd>
+                  <dt className="eyebrow !text-xs">Call or WhatsApp</dt>
+                  <dd className="mt-0.5">
+                    <a href={digibuggy.telHref} className="link">{digibuggy.whatsapp}</a>
+                    <span className="text-subtle"> · </span>
+                    <a href={digibuggy.whatsappHref} target="_blank" rel="noopener noreferrer" className="link">WhatsApp</a>
+                  </dd>
                 </div>
                 <div>
                   <dt className="eyebrow !text-xs">Email</dt>

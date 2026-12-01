@@ -147,30 +147,6 @@ export const capabilities = [
 
 export const resources = [
   {
-    slug: 'guides', name: 'NAS Guides',
-    h1: 'NAS Guides: Everything You Need to Know',
-    intro: 'New to NAS or want to get more out of your system? Our guides cover setup, RAID configuration, backup strategy, and everyday NAS management.',
-    upcoming: ['What is a NAS, and do you need one?', 'RAID levels explained simply', 'The 3-2-1 backup rule for NAS owners', 'Choosing hard drives for your NAS'],
-  },
-  {
-    slug: 'comparisons', name: 'Comparisons',
-    h1: 'Compare NAS Systems Side-by-Side',
-    intro: 'Not sure which NAS to pick? Our comparison guides break down specs, performance, and pricing across brands and models to help you decide.',
-    upcoming: ['Synology vs QNAP: which is right for you?', 'NAS vs cloud storage: the real costs', '2-bay vs 4-bay: how much room to grow?', 'SHR vs RAID 5'],
-  },
-  {
-    slug: 'reviews', name: 'Reviews',
-    h1: 'Honest NAS Reviews, Based on Real Use',
-    intro: "We test and review NAS systems the way you'll actually use them, for performance, reliability, and value, so you can buy with confidence.",
-    upcoming: ['Synology DS925+ review', 'QNAP TS-464-8G review', 'Synology DS225+ review', 'QNAP TS-433-4G review'],
-  },
-  {
-    slug: 'how-to', name: 'How-To',
-    h1: 'Step-by-Step NAS How-Tos',
-    intro: 'From initial setup to advanced configuration, our how-to guides walk you through NAS tasks step by step.',
-    upcoming: ['Set up remote access securely', 'Back up your Mac and PC to a NAS', 'Create shared folders with permissions', 'Replace a failed drive safely'],
-  },
-  {
     slug: 'blog', name: 'Blog',
     h1: 'The NASTOWN Blog',
     intro: 'Storage tips, industry news, and practical insights to help you get more out of your NAS, updated regularly.',
@@ -284,6 +260,7 @@ export const digibuggy = {
   site: 'https://digibuggy.com/',
   email: 'sales@digibuggy.com',
   whatsapp: '+91 95601 11954',
+  telHref: 'tel:+919560111954',
   whatsappHref: 'https://wa.me/919560111954?text=Hi%20NASTOWN%2C%20I%27d%20like%20help%20choosing%20a%20NAS.',
   address: '207, Second Floor, Mansarovar Building, 90 Nehru Place, New Delhi 110019',
   addressShort: 'Nehru Place, New Delhi',

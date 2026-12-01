@@ -20,6 +20,8 @@ const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 const ResourcesIndex = lazy(() => import('./pages/ResourcesIndex.jsx'));
 const CapacityIndex = lazy(() => import('./pages/CapacityIndex.jsx'));
 const CapacityPage = lazy(() => import('./pages/CapacityPage.jsx'));
+const PrivacyPolicy = lazy(() => import('./pages/Legal.jsx').then((m) => ({ default: m.PrivacyPolicy })));
+const Terms = lazy(() => import('./pages/Legal.jsx').then((m) => ({ default: m.Terms })));
 
 const AdminApp = lazy(() => import('./pages/admin/AdminApp.jsx'));
 
@@ -50,8 +52,8 @@ export default function App() {
         <Route path="about" element={<About />} />
         <Route path="contact" element={<Navigate to="/about#contact" replace />} />
         <Route path="sitemap" element={<SitemapPage />} />
-        <Route path="privacy" element={<NotFound title="Privacy Policy" intro="Our privacy policy is being finalised and will be published here." />} />
-        <Route path="terms" element={<NotFound title="Terms of Service" intro="Our terms of service are being finalised and will be published here." />} />
+        <Route path="privacy" element={<PrivacyPolicy />} />
+        <Route path="terms" element={<Terms />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
