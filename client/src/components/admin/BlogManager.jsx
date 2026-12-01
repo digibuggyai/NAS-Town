@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ExternalLink, ImagePlus, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { api, formatPostDate, mediaUrl } from '../../lib/api.js';
+import { compressImage } from '../../lib/compressImage.js';
 import { SITE_URL } from '../Seo.jsx';
 import PostSeoFields, { schemaProblem } from './PostSeoFields.jsx';
 const RichEditor = lazy(() => import('./RichEditor.jsx'));
@@ -13,6 +14,46 @@ const EMPTY = {
   title: '', slug: '', category: '', excerpt: '', body: '', coverImage: '', coverAlt: '', published: true, publishedAt: today(),
   metaTitle: '', metaDescription: '', metaKeywords: '', faqs: [], schemaJson: '',
 };
+
+const HEAVY_BYTES = 300 * 1024;
+
+function OptimiseImages() {
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function run() {
+    setBusy(true);
+    try {
+      const heavy = (await api.blogImageSizes()).filter((img) => img.bytes > HEAVY_BYTES);
+      if (!heavy.length) { setStatus('All images are already light.'); return; }
+      let saved = 0;
+      let done = 0;
+      for (const img of heavy) {
+        setStatus(`Optimising ${done + 1} of ${heavy.length}…`);
+        const res = await fetch(mediaUrl(`/api/blog/images/${img.id}`), { cache: 'reload' });
+        const original = new File([await res.blob()], `image-${img.id}`, { type: img.mime });
+        const smaller = await compressImage(original);
+        if (smaller.size < img.bytes) {
+          await api.replaceBlogImage(img.id, smaller);
+          saved += img.bytes - smaller.size;
+        }
+        done += 1;
+      }
+      setStatus(`Optimised ${done} image${done === 1 ? '' : 's'}, saving ${(saved / 1024 / 1024).toFixed(1)} MB.`);
+    } catch (err) {
+      setStatus(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <span className="flex items-center gap-2">
+      {status && <span role="status" className="text-xs text-muted">{status}</span>}
+      <button type="button" onClick={run} disabled={busy} title="Shrink uploaded images over 300 KB so posts load fast on phones" className="btn btn-secondary !py-2 !text-sm">
+        {busy && <Loader2 className="size-4 animate-spin" />} Optimise large images
+      </button>
+    </span>
+  );
+}
 
 export default function BlogManager() {
   const [posts, setPosts] = useState(null);
@@ -42,7 +83,10 @@ export default function BlogManager() {
           <h1 className="text-2xl font-medium tracking-tight">Blog</h1>
           <p className="mt-1 text-sm text-muted">Published posts appear on the homepage ("From the blog") and the Blog page, newest first.</p>
         </div>
-        <button onClick={() => setEditing({})} className="btn btn-primary !py-2 !text-sm"><Plus className="size-4" /> New post</button>
+        <div className="flex flex-wrap gap-2">
+          <OptimiseImages />
+          <button onClick={() => setEditing({})} className="btn btn-primary !py-2 !text-sm"><Plus className="size-4" /> New post</button>
+        </div>
       </div>
 
       {error && <p className="mt-6 text-error">{error}</p>}

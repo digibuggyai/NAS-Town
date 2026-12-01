@@ -660,6 +660,22 @@ export async function getImage(id) {
   return rows[0] ?? null;
 }
 
+export async function listImageSizes() {
+  if (!pool) return [...mem.blogImages].map(([id, img]) => ({ id, mime: img.mime, bytes: img.data.length }));
+  const { rows } = await pool.query('SELECT id, mime, octet_length(data)::int AS bytes FROM blog_images ORDER BY id');
+  return rows;
+}
+
+export async function replaceImage(id, mime, data) {
+  if (!pool) {
+    if (!mem.blogImages.has(id)) return false;
+    mem.blogImages.set(id, { mime, data });
+    return true;
+  }
+  const { rowCount } = await pool.query('UPDATE blog_images SET mime = $2, data = $3 WHERE id = $1', [id, mime, data]);
+  return rowCount > 0;
+}
+
 export async function deleteUnusedImage(url) {
   const m = /^\/api\/blog\/images\/(\d+)$/.exec(url ?? '');
   if (!m) return;

@@ -11,7 +11,7 @@ export function usePricing(source = 'public') {
   });
 
   const load = useCallback(() => {
-    setState({ pricing: null, error: null, loading: true });
+    setState((s) => (s.pricing ? s : { pricing: null, error: null, loading: true }));
     let promise;
     if (source === 'sales') {
       promise = api.salesPricing();
@@ -22,7 +22,7 @@ export function usePricing(source = 'public') {
     let alive = true;
     promise
       .then((pricing) => alive && setState({ pricing, error: null, loading: false }))
-      .catch((error) => alive && setState({ pricing: null, error, loading: false }));
+      .catch((error) => alive && setState((s) => (s.pricing ? { ...s, loading: false } : { pricing: null, error, loading: false })));
     return () => { alive = false; };
   }, [source]);
 

@@ -1,3 +1,4 @@
+import { compressImage } from './compressImage.js';
 const BASE = import.meta.env.VITE_API_URL ?? '';
 const TOKEN_KEY = 'nastown.staff';
 export const SESSION_EXPIRED = 'nastown:session-expired';
@@ -78,7 +79,8 @@ export const api = {
   updatePost: (id, data) => request(`/admin/blog/${id}`, { auth: true, ...body('PATCH', data) }),
   deletePost: (id) => request(`/admin/blog/${id}`, { auth: true, method: 'DELETE' }),
 
-  async uploadBlogImage(file) {
+  async uploadBlogImage(original) {
+    const file = await compressImage(original);
     const res = await fetch(`${BASE}/api/admin/blog/images`, {
       method: 'POST',
       headers: { 'Content-Type': file.type, Authorization: `Bearer ${getToken()}` },
@@ -86,6 +88,19 @@ export const api = {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new ApiError(data.error || 'Upload failed.', res.status);
+    return data;
+  },
+
+  blogImageSizes: () => request('/admin/blog/images', { auth: true }),
+
+  async replaceBlogImage(id, file) {
+    const res = await fetch(`${BASE}/api/admin/blog/images/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': file.type, Authorization: `Bearer ${getToken()}` },
+      body: file,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new ApiError(data.error || 'Could not save the smaller image.', res.status);
     return data;
   },
 

@@ -1,10 +1,10 @@
 import { useRef } from 'react';
-import { gsap, reducedMotion, useGSAP } from '../lib/motion.js';
+import { gsap, reducedMotion, useGSAP, visibleOnArrival } from '../lib/motion.js';
 
 export default function Reveal({ as: Tag = 'div', delay = 0, y = 16, className = '', children, ...rest }) {
   const ref = useRef(null);
   useGSAP(() => {
-    if (reducedMotion()) return;
+    if (reducedMotion() || visibleOnArrival(ref.current)) return;
     gsap.from(ref.current, {
       autoAlpha: 0,
       y,

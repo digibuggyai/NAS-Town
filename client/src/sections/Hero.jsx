@@ -3,14 +3,14 @@ import { Link } from 'react-router';
 import { ArrowRight } from 'lucide-react';
 import SplitHeading from '../components/SplitHeading.jsx';
 import NasHddAnimation from '../components/NasHddAnimation.jsx';
-import { gsap, reducedMotion, useGSAP } from '../lib/motion.js';
+import { gsap, reducedMotion, useGSAP, visibleOnArrival } from '../lib/motion.js';
 import { hero } from '../data/home.js';
 
 export default function Hero() {
   const root = useRef(null);
 
   useGSAP(() => {
-    if (reducedMotion()) return;
+    if (reducedMotion() || visibleOnArrival(root.current)) return;
     const tl = gsap.timeline({ paused: true, delay: 0.1 });
     document.fonts.ready.then(() => tl.play());
     tl.from('.hero-fade', { autoAlpha: 0, y: 12, duration: 0.7, stagger: 0.08 }, 0.35)

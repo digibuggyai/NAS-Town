@@ -30,7 +30,7 @@ export default function Reviews() {
   };
 
   useEffect(() => {
-    api.reviews().then(setData).catch(() => setData({ reviews: [], count: 0, average: null }));
+    api.reviews().then(setData).catch(() => setData((d) => d ?? { reviews: [], count: 0, average: null }));
   }, []);
 
   const reviews = data?.reviews ?? [];

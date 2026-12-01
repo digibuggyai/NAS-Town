@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Check, CheckCircle2, Copy, Download, Info, Loader2, RotateCcw, Sparkles } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, Copy, Download, Info, Loader2, RotateCcw, Sparkles, X } from 'lucide-react';
 import { usePricing } from '../../lib/nas/usePricing.js';
 import { RAID_INFO, RAID_LEVELS, bestNetworkAmong, inr } from '../../lib/nas/logic.js';
 import {
@@ -139,7 +139,7 @@ function ConfiguratorLoaded({ P, sales, params, openedAt }) {
       : openEstimatePdf({ ref, build, price, lines, raid: d.raid, speed, mode: d.mode, targetTB: d.targetTB, budget: a.budget })));
   };
 
-  const { popup, closePopup, offer, setOffer } = useOfferPopups({ enabled: !sales, interacted, quoteReady: Boolean(build && price), quoteSent, openedAt });
+  const { popup, closePopup, nudge, openNudge, dismissNudge, offer, setOffer } = useOfferPopups({ enabled: !sales, interacted, quoteReady: Boolean(build && price), quoteSent, openedAt });
   const hasFloor = sales && price?.floor;
   const room = hasFloor ? finalPrice.total - price.floor.total : null;
   let n = 0;
@@ -534,6 +534,16 @@ function ConfiguratorLoaded({ P, sales, params, openedAt }) {
 
       {!sales && (
         <>
+          {nudge && !popup && (
+            <div role="status" className="fixed inset-x-3 bottom-[5.5rem] z-40 flex items-center gap-3 rounded-2xl border border-line bg-raised py-2.5 pr-2 pl-4 shadow-[0_16px_40px_-16px_rgb(15_23_42/0.45)] md:hidden">
+              <Sparkles className="size-5 shrink-0 text-success" aria-hidden />
+              <button type="button" onClick={openNudge} className="min-w-0 flex-1 text-left text-sm">
+                <span className="block font-semibold">{nudge === 'quote' ? 'Get ₹2,000 off this quote' : 'Get ₹2,000 off your NAS'}</span>
+                <span className="block text-xs text-muted">{nudge === 'quote' ? 'Tap to claim your coupon' : 'Free expert advice and a coupon'}</span>
+              </button>
+              <button type="button" onClick={dismissNudge} aria-label="Dismiss offer" className="grid size-9 shrink-0 place-items-center rounded-full text-subtle hover:bg-surface hover:text-fg"><X className="size-4" /></button>
+            </div>
+          )}
           <IntroPopup open={popup === 'intro'} onClose={closePopup} offer={offer} onOffer={setOffer} />
           <QuoteOfferPopup open={popup === 'quote'} onClose={closePopup} build={build} price={price} summary={summary} offer={offer} onOffer={setOffer} />
         </>
@@ -686,8 +696,11 @@ function CopySummary({ text, disabled }) {
 
 const OFFER_DELAY_MS = 10000;
 
+const isPhone = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
+
 function useOfferPopups({ enabled, interacted, quoteReady, quoteSent, openedAt }) {
   const [popup, setPopup] = useState(null);
+  const [nudge, setNudge] = useState(null);
   const [offer, setOffer] = useState(null);
   const shown = useRef(new Set());
   const now = useRef({});
@@ -696,7 +709,8 @@ function useOfferPopups({ enabled, interacted, quoteReady, quoteSent, openedAt }
   const show = (kind) => {
     if (shown.current.has(kind) || shown.current.size >= 2 || now.current.quoteSent) return;
     shown.current.add(kind);
-    setPopup(kind);
+    if (isPhone()) setNudge(kind);
+    else setPopup(kind);
   };
 
   useEffect(() => {
@@ -711,5 +725,13 @@ function useOfferPopups({ enabled, interacted, quoteReady, quoteSent, openedAt }
     return () => clearTimeout(t);
   }, [enabled, interacted]);
 
-  return { popup, closePopup: () => setPopup(null), offer, setOffer };
+  return {
+    popup,
+    closePopup: () => setPopup(null),
+    nudge,
+    openNudge: () => { setPopup(nudge); setNudge(null); },
+    dismissNudge: () => setNudge(null),
+    offer,
+    setOffer,
+  };
 }

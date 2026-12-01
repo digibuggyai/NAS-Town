@@ -83,7 +83,7 @@ publicBlog.get('/blog/images/:id', async (req, res) => {
   const img = await store.getImage(Number(req.params.id));
   if (!img) return res.status(404).end();
   res.set('Content-Type', img.mime);
-  res.set('Cache-Control', 'public, max-age=31536000, immutable');
+  res.set('Cache-Control', 'public, max-age=604800');
   res.send(Buffer.from(img.data));
 });
 
@@ -108,6 +108,25 @@ adminBlog.post('/blog/images', requireBlog, express.raw({ type: [...IMAGE_TYPES]
     after: `${mime.replace('image/', '').toUpperCase()}, ${Math.round(req.body.length / 1024)} KB`,
   }]);
   res.status(201).json({ url: `/api/blog/images/${id}` });
+});
+
+adminBlog.get('/blog/images', requireBlog, async (_req, res) => res.json(await store.listImageSizes()));
+
+adminBlog.put('/blog/images/:id', requireBlog, express.raw({ type: [...IMAGE_TYPES], limit: MAX_IMAGE_BYTES }), async (req, res) => {
+  const id = Number(req.params.id);
+  const mime = req.get('content-type');
+  if (!IMAGE_TYPES.has(mime) || !Buffer.isBuffer(req.body) || !req.body.length) {
+    return res.status(400).json({ error: 'Upload a JPG, PNG, WebP or AVIF image (max 3 MB).' });
+  }
+  const current = (await store.listImageSizes()).find((img) => img.id === id);
+  if (!current) return res.status(404).json({ error: 'Image not found.' });
+  if (req.body.length >= current.bytes) return res.status(400).json({ error: 'The new image is not smaller than the current one.' });
+  await store.replaceImage(id, mime, req.body);
+  await store.logChanges([{
+    editor: req.user.email, collection: 'blog', itemId: id, itemLabel: `Image #${id}`, field: '(optimised)',
+    before: `${Math.round(current.bytes / 1024)} KB`, after: `${Math.round(req.body.length / 1024)} KB`,
+  }]);
+  res.json({ ok: true, bytes: req.body.length });
 });
 
 adminBlog.post('/blog', requireBlog, async (req, res) => {

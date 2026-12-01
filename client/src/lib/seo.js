@@ -70,6 +70,11 @@ export function staticPages(siteUrl) {
     '/': {
       title: 'NAS Storage Solutions, Setup & Support | NASTOWN',
       description: 'Find, configure and buy the right NAS. Synology and QNAP systems with drives, installation, RAID setup and support from NASTOWN in Nehru Place, New Delhi.',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: faqs.slice(0, 5).map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+      },
     },
     '/products': {
       title: 'NAS Products: Synology & QNAP NAS Prices | NASTOWN',

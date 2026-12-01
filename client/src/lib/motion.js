@@ -10,6 +10,11 @@ export { gsap, ScrollTrigger, SplitText, useGSAP };
 
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+let arriving = typeof document !== 'undefined' && Boolean(document.getElementById('root')?.hasAttribute('data-prerendered'));
+export const isArriving = () => arriving;
+export const endArrival = () => { arriving = false; };
+export const visibleOnArrival = (el) => arriving && Boolean(el) && el.getBoundingClientRect().top < window.innerHeight;
+
 export function initMotion() {
   document.fonts?.ready.then(() => ScrollTrigger.refresh());
   let lastH = 0;

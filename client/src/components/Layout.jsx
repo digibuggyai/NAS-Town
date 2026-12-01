@@ -4,11 +4,12 @@ import Navbar from './Navbar.jsx';
 import Footer from './Footer.jsx';
 import { MessageCircle, SlidersHorizontal } from 'lucide-react';
 import { digibuggy } from '../data/site.js';
-import { gsap, reducedMotion, scrollToEl, scrollToTop, ScrollTrigger, useGSAP } from '../lib/motion.js';
+import { endArrival, gsap, isArriving, reducedMotion, scrollToEl, scrollToTop, ScrollTrigger, useGSAP } from '../lib/motion.js';
 
 export default function Layout() {
   const { pathname, hash } = useLocation();
   const main = useRef(null);
+  const firstPath = useRef(pathname);
 
   const [scrolledPast, setScrolledPast] = useState(false);
   useEffect(() => {
@@ -34,7 +35,8 @@ export default function Layout() {
     } else {
       scrollToTop();
     }
-    if (!reducedMotion()) gsap.fromTo(main.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, ease: 'power1.out' });
+    if (pathname !== firstPath.current) endArrival();
+    if (!isArriving() && !reducedMotion()) gsap.fromTo(main.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, ease: 'power1.out' });
     const id = setTimeout(() => ScrollTrigger.refresh(), 300);
     return () => { clearTimeout(id); clearTimeout(settle); cancelAnimationFrame(frame); };
   }, { dependencies: [pathname, hash] });

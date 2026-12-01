@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { headHtml, postMeta, productMeta, staticPages, abs } from '../src/lib/seo.js';
+import { llmsText } from './llms.mjs';
 
 const START = '<!-- seo:start -->';
 const END = '<!-- seo:end -->';
@@ -43,8 +44,10 @@ export default function seoPlugin({ siteUrl, apiUrl }) {
       const pages = Object.entries(staticPages(siteUrl)).map(([p, meta]) => ({ ...meta, path: p }));
 
       const api = (apiUrl || '').replace(/\/+$/, '');
+      let products = [];
+      let posts = [];
       if (api) {
-        const [products, posts] = await Promise.all([
+        [products, posts] = await Promise.all([
           getJson(`${api}/api/products`).catch((e) => (this.warn(`products not fetched: ${e.message}`), [])),
           getJson(`${api}/api/blog?limit=50`).catch((e) => (this.warn(`blog posts not fetched: ${e.message}`), [])),
         ]);
@@ -78,6 +81,7 @@ export default function seoPlugin({ siteUrl, apiUrl }) {
         path.join(outDir, 'robots.txt'),
         `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${siteUrl}/sitemap.xml\n`,
       );
+      await fs.writeFile(path.join(outDir, 'llms.txt'), llmsText({ siteUrl, pages, products, posts }));
       const work = path.join(root, '.prerender');
       await fs.mkdir(work, { recursive: true });
       await fs.writeFile(path.join(work, 'pages.json'), JSON.stringify({ outDir, apiUrl: api, pages: pages.map((p) => ({ path: p.path })) }));

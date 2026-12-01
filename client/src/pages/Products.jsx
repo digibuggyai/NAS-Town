@@ -111,7 +111,7 @@ export default function Products() {
 
             <h2 className="sr-only">NAS units</h2>
             <div className="mt-6 grid gap-x-5 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
-              {loading && <ProductGridSkeleton count={6} />}
+              {loading && !data && <ProductGridSkeleton count={6} />}
               {error && <p className="col-span-full text-muted">Products are unavailable right now. Please try again shortly.</p>}
               {list.map((p) => <ProductCard key={p.slug} product={p} />)}
             </div>

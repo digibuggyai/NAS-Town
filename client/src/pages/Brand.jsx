@@ -39,7 +39,7 @@ export default function Brand() {
           ))}
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {loading && <ProductGridSkeleton />}
+          {loading && !data && <ProductGridSkeleton />}
           {data?.map((p) => <ProductCard key={p.slug} product={p} />)}
           {data?.length === 0 && <p className="col-span-full py-10 text-muted">We're adding {b.name} systems soon. Ask our team for current availability.</p>}
         </div>

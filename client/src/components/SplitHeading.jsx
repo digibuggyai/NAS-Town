@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { gsap, reducedMotion, SplitText, useGSAP } from '../lib/motion.js';
+import { gsap, reducedMotion, SplitText, useGSAP, visibleOnArrival } from '../lib/motion.js';
 
 export function Accented({ text }) {
   return text.split(/(\*[^*]+\*)/).map((part, i) =>
@@ -10,7 +10,7 @@ export function Accented({ text }) {
 export default function SplitHeading({ as: H = 'h2', text, className = '', immediate = false, delay = 0 }) {
   const ref = useRef(null);
   useGSAP(() => {
-    if (reducedMotion()) return;
+    if (reducedMotion() || visibleOnArrival(ref.current)) return;
     SplitText.create(ref.current, {
       type: 'lines',
       mask: 'lines',

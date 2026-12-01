@@ -23,10 +23,10 @@ export default function BlogPost() {
 
   useEffect(() => {
     let alive = true;
-    setState({ post: null, more: [], error: null });
+    setState((s) => (s.post?.slug === slug ? s : { post: null, more: [], error: null }));
     Promise.all([api.blogPost(slug), api.blog({ limit: 4 }).catch(() => [])])
       .then(([post, list]) => alive && setState({ post, more: list.filter((p) => p.slug !== slug).slice(0, 3), error: null }))
-      .catch((error) => alive && setState({ post: null, more: [], error }));
+      .catch((error) => alive && setState((s) => (s.post?.slug === slug && error.status !== 404 ? s : { post: null, more: [], error })));
     return () => { alive = false; };
   }, [slug]);
 

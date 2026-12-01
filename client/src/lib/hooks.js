@@ -34,7 +34,7 @@ export function useProducts(params) {
     api
       .products(params)
       .then((data) => alive && setState({ data, error: null, loading: false }))
-      .catch((error) => alive && setState({ data: null, error, loading: false }));
+      .catch((error) => alive && setState((s) => (s.data ? { ...s, loading: false } : { data: null, error, loading: false })));
     return () => { alive = false; };
   }, [key]);
   return state;

@@ -11,7 +11,7 @@ export default function BlogSection() {
 
   useEffect(() => {
     let alive = true;
-    api.blog({ limit: 3 }).then((p) => alive && setPosts(p)).catch(() => alive && setPosts([]));
+    api.blog({ limit: 3 }).then((p) => alive && setPosts(p)).catch(() => alive && setPosts((p) => p ?? []));
     return () => { alive = false; };
   }, []);
 

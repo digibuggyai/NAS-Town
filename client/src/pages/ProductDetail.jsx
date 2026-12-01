@@ -17,8 +17,8 @@ export default function ProductDetail() {
   const { plateRef, handlers } = useTilt();
 
   useEffect(() => {
-    setState({ product: null, error: null });
-    api.product(slug).then((product) => setState({ product, error: null })).catch((error) => setState({ product: null, error }));
+    setState((s) => (s.product?.slug === slug ? s : { product: null, error: null }));
+    api.product(slug).then((product) => setState({ product, error: null })).catch((error) => setState((s) => (s.product?.slug === slug && error.status !== 404 ? s : { product: null, error })));
   }, [slug]);
 
   if (state.error) return <NotFound />;

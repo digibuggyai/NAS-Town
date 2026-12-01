@@ -9,7 +9,7 @@ const OPTIONS = {
     'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'mark', 'sub', 'sup',
   ],
   allowedAttributes: {
-    a: ['href', 'target', 'rel'], ol: ['start'], img: ['src', 'alt', 'title'],
+    a: ['href', 'target', 'rel'], ol: ['start'], img: ['src', 'alt', 'title', 'loading', 'decoding'],
     th: ['colspan', 'rowspan'], td: ['colspan', 'rowspan'],
     p: ['id'], h2: ['id'], h3: ['id'], h4: ['id'],
   },
@@ -26,7 +26,7 @@ const OPTIONS = {
     img: (tag, attribs) => {
       const src = String(attribs.src ?? '').replace(/^https?:\/\/[^/]+(?=\/api\/blog\/images\/)/, '');
       return OWN_IMAGE.test(src)
-        ? { tagName: 'img', attribs: { src, alt: String(attribs.alt ?? '').slice(0, 300), ...(attribs.title ? { title: String(attribs.title).slice(0, 300) } : {}) } }
+        ? { tagName: 'img', attribs: { src, alt: String(attribs.alt ?? '').slice(0, 300), loading: 'lazy', decoding: 'async', ...(attribs.title ? { title: String(attribs.title).slice(0, 300) } : {}) } }
         : { tagName: 'img', attribs: {} };
     },
     ...Object.fromEntries(['p', 'h2', 'h3', 'h4'].map((t) => [t, (tag, attribs) => ({ tagName: tag, attribs: ANCHOR_ID.test(attribs.id ?? '') ? { id: attribs.id } : {} })])),
