@@ -53,6 +53,28 @@ export function passwordProblem(password, email = '') {
   return null;
 }
 
+export const TEMP_PASSWORD_TTL_MS = 72 * 60 * 60 * 1000;
+const TEMP_LETTERS = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ';
+const TEMP_DIGITS = '23456789';
+
+export function generateTempPassword() {
+  const pick = (set) => set[crypto.randomInt(set.length)];
+  const all = TEMP_LETTERS + TEMP_DIGITS;
+  for (;;) {
+    const chars = [pick(TEMP_LETTERS), pick(TEMP_LETTERS), pick(TEMP_DIGITS), pick(TEMP_DIGITS), ...Array.from({ length: 12 }, () => pick(all))];
+    for (let i = chars.length - 1; i > 0; i--) {
+      const j = crypto.randomInt(i + 1);
+      [chars[i], chars[j]] = [chars[j], chars[i]];
+    }
+    const raw = chars.join('');
+    const password = `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}-${raw.slice(12)}`;
+    if (!passwordProblem(password)) return password;
+  }
+}
+
+export const tempPasswordExpired = (user) =>
+  Boolean(user.mustChangePassword && user.passwordExpiresAt && new Date(user.passwordExpiresAt).getTime() < Date.now());
+
 const b64 = (s) => Buffer.from(s).toString('base64url');
 const sign = (data) => crypto.createHmac('sha256', secret).update(data).digest('base64url');
 

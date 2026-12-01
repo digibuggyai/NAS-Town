@@ -46,6 +46,7 @@ export const api = {
   newRecoveryCodes: (password) => request('/auth/recovery-codes', { auth: true, ...body('POST', { password }) }),
   logoutAll: () => request('/auth/logout-all', { auth: true, method: 'POST' }),
   resetSecurity: (id) => request(`/admin/users/${id}/reset-security`, { auth: true, method: 'POST' }),
+  sendPassword: (id) => request(`/admin/users/${id}/send-password`, { auth: true, method: 'POST' }),
   me: () => request('/auth/me', { auth: true }),
 
   salesPricing: () => request('/admin/nas/pricing', { auth: true }),

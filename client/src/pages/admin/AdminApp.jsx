@@ -365,15 +365,36 @@ function Account({ user, onSignIn, onLogout }) {
 function Users({ me }) {
   const { data, error, reload } = useLoad(api.users);
   const [msg, setMsg] = useState('');
+  const [shown, setShown] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  function report(email, result, reset) {
+    if (result.emailed) {
+      setShown(null);
+      setMsg(`${reset ? 'New temporary password' : 'Login details'} emailed to ${email}. It works for 72 hours.`);
+    } else if (result.password) {
+      setMsg('');
+      setShown({ email, password: result.password });
+    } else {
+      setMsg('Account created. Share the password you set with them privately.');
+    }
+  }
+
   async function add(e) {
     e.preventDefault();
     const form = e.currentTarget;
+    const f = new FormData(form);
+    setBusy(true);
     try {
-      await api.createUser(Object.fromEntries(new FormData(form)));
+      const result = await api.createUser({ email: f.get('email'), name: f.get('name'), role: f.get('role'), sendEmail: f.get('sendEmail') === 'on' });
       form.reset();
-      setMsg('Account created.');
+      report(result.user.email, result, false);
       reload();
-    } catch (err) { setMsg(err.message); }
+    } catch (err) { setMsg(err.message); setShown(null); } finally { setBusy(false); }
+  }
+  async function sendPassword(u) {
+    if (!confirm(`Send ${u.email} a new temporary password? Their current password stops working and they are signed out everywhere. Their two-step sign in stays as it is.`)) return;
+    try { report(u.email, await api.sendPassword(u.id), true); reload(); } catch (err) { alert(err.message); }
   }
   async function remove(u) {
     if (!confirm(`Remove ${u.email}?`)) return;
@@ -405,6 +426,7 @@ function Users({ me }) {
                   {u.lastLoginAt && <span className="text-subtle">· last sign in {new Date(u.lastLoginAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</span>}
                 </span>
               </span>
+              {u.id !== me.id && <button onClick={() => sendPassword(u)} className="text-xs whitespace-nowrap text-subtle hover:text-accent">Send new password</button>}
               {u.id !== me.id && (u.totpEnabled || locked(u)) && <button onClick={() => resetSecurity(u)} className="text-xs whitespace-nowrap text-subtle hover:text-warning">Reset 2FA</button>}
               {u.id !== me.id && <button onClick={() => remove(u)} className="text-xs text-subtle hover:text-error">Remove</button>}
             </li>
@@ -422,11 +444,20 @@ function Users({ me }) {
               {Object.entries(ROLE_INFO).map(([k, r]) => <option key={k} value={k}>{r.label}: {r.help}</option>)}
             </select>
           </label>
-          <input name="password" type="password" required minLength={12} placeholder="Temporary password (12+ characters, letters and numbers)" autoComplete="new-password" className="field !py-2 text-sm" />
-          <p className="text-xs text-subtle">They must choose their own password and set up two-step sign in the first time they sign in.</p>
+          <label className="flex items-start gap-2 text-sm">
+            <input name="sendEmail" type="checkbox" defaultChecked className="mt-1" />
+            <span>Email the login details to them<span className="block text-xs text-subtle">A strong temporary password is generated for them. It works for 72 hours, and at first sign in they set up two-step sign in and choose their own password.</span></span>
+          </label>
         </div>
-        {msg && <p className="mt-3 text-sm text-muted">{msg}</p>}
-        <button className="btn btn-primary mt-4 !py-2">Create account</button>
+        {msg && <p role="status" className="mt-3 text-sm text-muted">{msg}</p>}
+        {shown && (
+          <div role="status" className="mt-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+            <p>The email was not sent. Give {shown.email} this temporary password privately (not on a group chat). It is shown only now:</p>
+            <p className="mono mt-2 text-base font-semibold select-all">{shown.password}</p>
+            <button type="button" onClick={() => setShown(null)} className="mt-2 text-xs text-muted hover:text-fg">I have shared it, hide it</button>
+          </div>
+        )}
+        <button disabled={busy} className="btn btn-primary mt-4 !py-2">{busy ? 'Creating…' : 'Create account'}</button>
       </form>
     </section>
   );

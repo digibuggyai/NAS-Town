@@ -146,6 +146,34 @@ test('new staff accounts need a strong password', async () => {
   assert.equal(weak.status, 400);
   const good = await post('/admin/users', { email: 'new@nastown.test', role: 'blog', password: 'Fresh-hire-5530' }, token);
   assert.equal(good.status, 201);
-  assert.equal(good.body.mustChangePassword, true);
-  assert.equal(good.body.passwordHash, undefined);
+  assert.equal(good.body.user.mustChangePassword, true);
+  assert.equal(good.body.user.passwordHash, undefined);
+});
+
+test('invite: a strong password is generated, works once, and expires after 72 hours', async () => {
+  const r = await post('/auth/login', { email: 'boss@nastown.test', password: 'Better-pass-7741-x' });
+  const ok = await post('/auth/totp', { ticket: r.body.ticket, code: recovery[2] });
+  const token = ok.body.token;
+  const invite = await post('/admin/users', { email: 'hire@nastown.test', name: 'New Hire', role: 'sales' }, token);
+  assert.equal(invite.status, 201);
+  assert.equal(invite.body.emailed, false, 'no mail service in tests, so the password comes back once');
+  assert.match(invite.body.password, /^[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/);
+  const first = await post('/auth/login', { email: 'hire@nastown.test', password: invite.body.password });
+  assert.equal(first.body.step, 'setup');
+
+  const hire = await store.findUserByEmail('hire@nastown.test');
+  await store.updateUserSecurity(hire.id, { passwordExpiresAt: new Date(Date.now() - 1000) });
+  const expired = await post('/auth/login', { email: 'hire@nastown.test', password: invite.body.password });
+  assert.equal(expired.status, 401);
+  assert.match(expired.body.error, /expired/);
+
+  const resend = await post(`/admin/users/${hire.id}/send-password`, {}, token);
+  assert.equal(resend.status, 200);
+  assert.notEqual(resend.body.password, invite.body.password);
+  assert.equal((await post('/auth/login', { email: 'hire@nastown.test', password: invite.body.password })).status, 401, 'the old password stops working');
+  const { verifyPassword } = await import('../src/auth.js');
+  assert.ok(verifyPassword(resend.body.password, (await store.findUserById(hire.id)).passwordHash), 'the new password is the one saved');
+
+  const log = await store.listChangeLog({ limit: 50 });
+  assert.ok(!JSON.stringify(log).includes(resend.body.password), 'passwords never reach the change log');
 });

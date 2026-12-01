@@ -336,11 +336,11 @@ const publicUser = ({ id, email, name, role, createdAt, totpEnabled, mustChangeP
 const USER_SECURITY_FIELDS = {
   passwordHash: 'password_hash', totpSecret: 'totp_secret', totpEnabled: 'totp_enabled', totpLastStep: 'totp_last_step',
   recoveryCodes: 'recovery_codes', failedLogins: 'failed_logins', lockedUntil: 'locked_until', tokenVersion: 'token_version',
-  mustChangePassword: 'must_change_password', lastLoginAt: 'last_login_at',
+  mustChangePassword: 'must_change_password', lastLoginAt: 'last_login_at', passwordExpiresAt: 'password_expires_at',
 };
 const USER_DEFAULTS = {
   totpSecret: null, totpEnabled: false, totpLastStep: null, recoveryCodes: null, failedLogins: 0,
-  lockedUntil: null, tokenVersion: 0, mustChangePassword: false, lastLoginAt: null,
+  lockedUntil: null, tokenVersion: 0, mustChangePassword: false, lastLoginAt: null, passwordExpiresAt: null,
 };
 
 export async function findUserById(id) {
@@ -367,15 +367,15 @@ export async function listUsers() {
   return rows.map((r) => publicUser(fromRow({}, r)));
 }
 
-export async function createUser({ email, name, role, passwordHash, mustChangePassword = false }) {
+export async function createUser({ email, name, role, passwordHash, mustChangePassword = false, passwordExpiresAt = null }) {
   if (!pool) {
-    const u = { ...USER_DEFAULTS, id: nextId('users'), email, name, role, passwordHash, mustChangePassword, createdAt: new Date().toISOString() };
+    const u = { ...USER_DEFAULTS, id: nextId('users'), email, name, role, passwordHash, mustChangePassword, passwordExpiresAt, createdAt: new Date().toISOString() };
     mem.users.push(u);
     return publicUser(u);
   }
   const { rows } = await pool.query(
-    `INSERT INTO users (email, name, role, password_hash, must_change_password) VALUES ($1,$2,$3,$4,$5) RETURNING ${USER_PUBLIC}`,
-    [email, name, role, passwordHash, mustChangePassword],
+    `INSERT INTO users (email, name, role, password_hash, must_change_password, password_expires_at) VALUES ($1,$2,$3,$4,$5,$6) RETURNING ${USER_PUBLIC}`,
+    [email, name, role, passwordHash, mustChangePassword, passwordExpiresAt],
   );
   return publicUser(fromRow({}, rows[0]));
 }

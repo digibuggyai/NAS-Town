@@ -2,7 +2,9 @@ import { Router } from 'express';
 import * as store from './db/store.js';
 import { COLLECTIONS, SETTINGS_FIELDS, clean } from './db/collections.js';
 import { PricingUnavailable, invalidatePricing, toSalesPricing } from './pricing.js';
-import { ROLES, hashPassword, passwordProblem, requireAdmin, requireStaff } from './auth.js';
+import { ROLES, TEMP_PASSWORD_TTL_MS, generateTempPassword, hashPassword, passwordProblem, requireAdmin, requireStaff } from './auth.js';
+import { emailStaffInvite } from './staff-emails.js';
+import { rateLimit } from './rate-limit.js';
 import { NEW_MODEL_PAGES, PAGE_KEYS, PRODUCT_PAGES } from './placements.js';
 
 const router = Router();
@@ -145,19 +147,53 @@ router.get('/price-sheet.csv', requireAdmin, async (req, res) => {
 
 router.get('/users', requireAdmin, async (_req, res) => res.json(await store.listUsers()));
 
-router.post('/users', requireAdmin, async (req, res) => {
-  const email = String(req.body?.email ?? '').trim().toLowerCase();
-  const name = String(req.body?.name ?? '').trim().slice(0, 120) || null;
+const inviteLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 20, key: (req) => `invite:${req.user?.sub ?? req.ip}`, message: 'Too many invitations in the last hour. Try again later.' });
+
+async function deliverPassword(req, user, password, expiresAt, reset) {
+  const emailed = await emailStaffInvite({
+    email: user.email, name: user.name, role: user.role, password, expiresAt, reset,
+    invitedBy: req.user.name || req.user.email,
+  });
+  await store.logChanges([{
+    editor: req.user.email, collection: 'users', itemId: user.id, itemLabel: user.email,
+    field: reset ? '(new temporary password)' : '(invited)',
+    after: emailed ? 'login details emailed' : 'email not sent: shown to the admin once',
+  }]);
+  return emailed ? { emailed: true } : { emailed: false, password };
+}
+
+router.post('/users', requireAdmin, inviteLimit, async (req, res) => {
+  const email = String(req.body?.email ?? '').trim().toLowerCase().slice(0, 200);
+  const name = String(req.body?.name ?? '').trim().replace(/[\r\n<>]/g, '').slice(0, 120) || null;
   const role = req.body?.role;
-  const password = String(req.body?.password ?? '');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email.' });
+  const typed = String(req.body?.password ?? '');
+  if (!/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email.' });
   if (!ROLES.includes(role)) return res.status(400).json({ error: 'Choose a role: admin, sales or blog.' });
+  const password = typed || generateTempPassword();
   const problem = passwordProblem(password, email);
   if (problem) return res.status(400).json({ error: problem });
   if (await store.findUserByEmail(email)) return res.status(409).json({ error: 'That email already has an account.' });
-  const user = await store.createUser({ email, name, role, passwordHash: hashPassword(password), mustChangePassword: true });
+  const expiresAt = new Date(Date.now() + TEMP_PASSWORD_TTL_MS);
+  const user = await store.createUser({ email, name, role, passwordHash: hashPassword(password), mustChangePassword: true, passwordExpiresAt: expiresAt });
   await store.logChanges([{ editor: req.user.email, collection: 'users', itemId: user.id, itemLabel: email, field: '(created)', after: role }]);
-  res.status(201).json(user);
+  const delivery = req.body?.sendEmail === false
+    ? { emailed: false, ...(typed ? {} : { password }) }
+    : await deliverPassword(req, user, password, expiresAt, false);
+  res.status(201).json({ user, ...delivery });
+});
+
+router.post('/users/:id/send-password', requireAdmin, inviteLimit, async (req, res) => {
+  const id = Number(req.params.id);
+  if (id === req.user.sub) return res.status(400).json({ error: 'Change your own password from the Account page.' });
+  const user = await store.findUserById(id);
+  if (!user) return res.status(404).json({ error: 'User not found.' });
+  const password = generateTempPassword();
+  const expiresAt = new Date(Date.now() + TEMP_PASSWORD_TTL_MS);
+  await store.updateUserSecurity(id, {
+    passwordHash: hashPassword(password), mustChangePassword: true, passwordExpiresAt: expiresAt,
+    failedLogins: 0, lockedUntil: null, tokenVersion: (user.tokenVersion ?? 0) + 1,
+  });
+  res.json(await deliverPassword(req, user, password, expiresAt, true));
 });
 
 router.post('/users/:id/reset-security', requireAdmin, async (req, res) => {

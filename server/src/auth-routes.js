@@ -3,7 +3,7 @@ import * as store from './db/store.js';
 import { failureCounter, rateLimit } from './rate-limit.js';
 import {
   burnPasswordCheck, clearFailures, hashPassword, isLocked, issueSession, issueTicket, newRecoveryCodes, passwordProblem,
-  readTicket, recordFailure, recoveryCodesLeft, requireSignedIn, startTotpSetup, useRecoveryCode, verifyPassword, verifyTotp,
+  readTicket, recordFailure, recoveryCodesLeft, requireSignedIn, startTotpSetup, tempPasswordExpired, useRecoveryCode, verifyPassword, verifyTotp,
 } from './auth.js';
 
 const router = Router();
@@ -48,6 +48,10 @@ router.post('/auth/login', loginLimit, ipGuard, async (req, res) => {
     await audit(user, locked ? '(locked: too many wrong passwords)' : '(failed sign-in)', 'wrong password', req.ip);
     return res.status(locked ? 429 : 401).json({ error: locked ? LOCKED : BAD_LOGIN });
   }
+  if (tempPasswordExpired(user)) {
+    await audit(user, '(failed sign-in)', 'temporary password expired', req.ip);
+    return res.status(401).json({ error: 'Your temporary password has expired. Ask an admin to send you a new one.' });
+  }
   if (user.totpEnabled) return res.json({ step: 'totp', ticket: issueTicket(user, 'totp') });
   const setup = await startTotpSetup(user);
   res.json({ step: 'setup', ticket: issueTicket(user, 'setup'), ...setup });
@@ -86,7 +90,7 @@ router.post('/auth/first-password', codeLimit, async (req, res) => {
   const problem = passwordProblem(next, user.email);
   if (problem) return res.status(400).json({ error: problem });
   if (verifyPassword(next, user.passwordHash)) return res.status(400).json({ error: 'Choose a password different from the temporary one.' });
-  await store.updateUserSecurity(user.id, { passwordHash: hashPassword(next), mustChangePassword: false, tokenVersion: (user.tokenVersion ?? 0) + 1 });
+  await store.updateUserSecurity(user.id, { passwordHash: hashPassword(next), mustChangePassword: false, passwordExpiresAt: null, tokenVersion: (user.tokenVersion ?? 0) + 1 });
   await audit(user, '(password changed)', 'first sign-in', req.ip);
   await finish(res, await store.findUserById(user.id));
 });
