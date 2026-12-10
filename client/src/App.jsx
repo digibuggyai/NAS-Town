@@ -1,10 +1,9 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { Navigate, Route, Routes } from 'react-router';
+import { Navigate, Route, Routes, useParams } from 'react-router';
 import Layout from './components/Layout.jsx';
 import Home from './pages/Home.jsx';
 const Products = lazy(() => import('./pages/Products.jsx'));
 const ProductDetail = lazy(() => import('./pages/ProductDetail.jsx'));
-const Solution = lazy(() => import('./pages/Solution.jsx'));
 const SolutionsIndex = lazy(() => import('./pages/SolutionsIndex.jsx'));
 const ServicesIndex = lazy(() => import('./pages/ServicesIndex.jsx'));
 const Brand = lazy(() => import('./pages/Brand.jsx'));
@@ -25,6 +24,11 @@ const Terms = lazy(() => import('./pages/Legal.jsx').then((m) => ({ default: m.T
 
 const AdminApp = lazy(() => import('./pages/admin/AdminApp.jsx'));
 
+function SolutionRedirect() {
+  const { slug } = useParams();
+  return <Navigate to={{ pathname: '/solutions', hash: `#${slug}` }} replace />;
+}
+
 export default function App() {
   useEffect(() => document.getElementById('root')?.removeAttribute('data-prerendered'), []);
   return (
@@ -37,7 +41,7 @@ export default function App() {
         <Route path="nas" element={<CapacityIndex />} />
         <Route path="nas/:size" element={<CapacityPage />} />
         <Route path="solutions" element={<SolutionsIndex />} />
-        <Route path="solutions/:slug" element={<Solution />} />
+        <Route path="solutions/:slug" element={<SolutionRedirect />} />
         <Route path="brands/other" element={<Navigate to="/brands/asustor" replace />} />
         <Route path="brands/:slug" element={<Brand />} />
         <Route path="rent" element={<Rent />} />

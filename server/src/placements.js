@@ -11,7 +11,7 @@ const SOLUTIONS = [
 export const PRODUCT_PAGES = [
   { key: 'products', label: 'NAS Products', path: '/products' },
   { key: 'brand', label: 'Brand page', path: '/brands' },
-  ...SOLUTIONS.map(([slug, name]) => ({ key: `solution:${slug}`, label: `For ${name}`, path: `/solutions/${slug}` })),
+  ...SOLUTIONS.map(([slug, name]) => ({ key: `solution:${slug}`, label: `For ${name}`, path: `/solutions#${slug}` })),
 ];
 
 export const PAGE_KEYS = new Set(PRODUCT_PAGES.map((p) => p.key));

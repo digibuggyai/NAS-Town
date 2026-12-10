@@ -239,7 +239,7 @@ export const nav = [
 
 export const siteMap = [
   ['Products', productLinks.map(({ label, to }) => [label === 'All NAS Products' ? 'NAS Products' : label, to])],
-  ['Solutions', solutions.map((s) => [`NAS for ${s.name}`, `/solutions/${s.slug}`])],
+  ['Solutions', solutions.map((s) => [`NAS for ${s.name}`, `/solutions#${s.slug}`])],
   ['Brands', brands.map((b) => [b.name, `/brands/${b.slug}`])],
   ['Services', [['All Services', '/services'], ...services.map((s) => [s.name, `/services/${s.slug}`])]],
   ['Tools', [['NAS Configurator', '/tools/configurator'], ['NAS Finder & ROI', '/finder'], ['Savings calculator', '/finder#roi'], ['Rent a NAS', '/rent']]],

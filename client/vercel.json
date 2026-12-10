@@ -132,6 +132,11 @@
       "source": "/wp-content/:slug*",
       "destination": "/",
       "statusCode": 301
+    },
+    {
+      "source": "/solutions/:slug",
+      "destination": "/solutions#:slug",
+      "statusCode": 301
     }
   ],
   "rewrites": [
@@ -152,7 +157,7 @@
       "destination": "/app.html"
     },
     {
-      "source": "/(products|nas|solutions|brands|services|resources|blog)/:slug",
+      "source": "/(products|nas|brands|services|resources|blog)/:slug",
       "destination": "/app.html"
     }
   ],

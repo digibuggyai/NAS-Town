@@ -36,12 +36,12 @@ export const whatIsNas = {
     {
       key: 'share', title: 'Share', headline: 'Share files, stay in control',
       body: 'One set of shared folders for the team, or a client link with a password and an expiry date. No email attachments, no version confusion.',
-      link: { label: 'NAS for business', to: '/solutions/business' },
+      link: { label: 'NAS for business', to: '/solutions#business' },
     },
     {
       key: 'access', title: 'Access', headline: 'Your files, wherever you are',
       body: 'Open your files from a phone, laptop or browser, at home, in the office or on the road: a client gallery on a shoot, a document while travelling.',
-      link: { label: 'NAS for home', to: '/solutions/home' },
+      link: { label: 'NAS for home', to: '/solutions#home' },
     },
   ],
   cta: 'Learn About NAS',

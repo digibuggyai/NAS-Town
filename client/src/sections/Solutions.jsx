@@ -21,7 +21,7 @@ export default function Solutions() {
         <div className="mt-10 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
           {solutions.cards.map(({ slug, title, body, setup, cta, image, alt }, i) => (
             <Reveal key={slug} delay={(i % 3) * 80}>
-              <Link to={`/solutions/${slug}`} className="group block">
+              <Link to={`/solutions#${slug}`} className="group block">
                 <div className="overflow-hidden rounded-[20px] bg-white">
                   <img
                     src={image}

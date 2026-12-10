@@ -1,5 +1,5 @@
 import { abs } from '../src/lib/seo.js';
-import { digibuggy, faqs } from '../src/data/site.js';
+import { digibuggy, faqs, solutions } from '../src/data/site.js';
 import { parentCompany } from '../src/config/siteContent.js';
 
 const plain = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
@@ -23,7 +23,7 @@ export function llmsText({ siteUrl, pages, products, posts }) {
     '',
     ...section('NAS units and prices (GST inclusive, NAS only, drives extra)', products.map((p) =>
       `- [${plain(p.model)}](${siteUrl}/products/${p.slug}): ${p.bays}-bay, ${plain(p.network)}${p.price_inr ? `, ${inr(p.price_inr)}` : ''}. ${plain(p.summary)}`)),
-    ...section('NAS by use', group('/solutions').map(link)),
+    ...section('NAS by use', solutions.map((s) => `- [NAS for ${s.name}](${siteUrl}/solutions#${s.slug}): ${plain(s.intro)}`)),
     ...section('NAS by capacity', group('/nas').map(link)),
     ...section('Brands', group('/brands').map(link)),
     ...section('Services', group('/services').map(link)),

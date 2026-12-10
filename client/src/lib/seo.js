@@ -1,4 +1,4 @@
-import { brands, capacityPages, digibuggy, faqs, resources, services, solutions } from '../data/site.js';
+import { brands, capacityPages, digibuggy, faqs, resources, services } from '../data/site.js';
 import { productPhoto } from '../data/productImages.js';
 import { parentCompany } from '../config/siteContent.js';
 
@@ -120,13 +120,6 @@ export function staticPages(siteUrl) {
     '/terms': { title: 'Terms & Conditions | NASTOWN', description: 'Terms for using nastown.com: GST-inclusive prices, configurator estimates, coupons, warranty, Delhi NCR installation and governing law.' },
   };
 
-  for (const s of solutions) {
-    pages[`/solutions/${s.slug}`] = {
-      title: `NAS for ${s.name}: Storage Built for You | NASTOWN`,
-      description: clip(s.intro),
-      jsonLd: crumbs(siteUrl, [['Solutions', '/solutions'], [`NAS for ${s.name}`, `/solutions/${s.slug}`]]),
-    };
-  }
   for (const b of brands) {
     const name = `${b.name} NAS`;
     pages[`/brands/${b.slug}`] = {
@@ -198,36 +191,8 @@ const KEYWORDS = {
     description: 'NAS and NAS server prices in India: 2-bay to 8-bay and rackmount Synology and QNAP NAS with specs and GST-inclusive prices. Configure yours with drives.',
   },
   '/solutions': {
-    title: 'NAS Solutions for Home, Business & Creators | NASTOWN',
-    description: 'The right NAS for photographers, video editors, creators, small businesses, homes, CCTV and enterprise, with recommended models and drive setups for each.',
-  },
-  '/solutions/photographers': {
-    title: 'Best NAS for Photographers in India | NASTOWN',
-    description: 'NAS storage for photographers: a RAID-protected RAW archive, automatic backup from cards and laptops, Lightroom-friendly, with remote client galleries.',
-  },
-  '/solutions/videographers': {
-    title: 'Best NAS for Video Editing in India | NASTOWN',
-    description: 'Edit 4K and 8K footage straight off a NAS with 2.5GbE or 10GbE and NVMe cache. Shared projects for editing teams and a safe archive for finished work.',
-  },
-  '/solutions/creators': {
-    title: 'NAS for Content Creators & YouTubers | NASTOWN',
-    description: 'One NAS for your footage, design files, client assets and backups. Synced across devices, protected by RAID, reachable from anywhere. Built for creators.',
-  },
-  '/solutions/business': {
-    title: 'Best NAS for Business in India: Office File Server | NASTOWN',
-    description: 'A business NAS gives your office one secure file server with user permissions, automatic backups and remote access. Set up and supported by our team.',
-  },
-  '/solutions/home': {
-    title: 'Best NAS for Home in India: Private Cloud & Backup | NASTOWN',
-    description: 'Replace cloud subscriptions with your own home NAS: back up every phone and laptop, keep family photos safe and stream your media to any screen.',
-  },
-  '/solutions/surveillance': {
-    title: 'NAS for CCTV & Surveillance Recording | NASTOWN',
-    description: 'Surveillance NAS for 24/7 CCTV recording: surveillance-grade drives, multiple camera streams and footage kept safe and searchable.',
-  },
-  '/solutions/enterprise': {
-    title: 'Enterprise NAS Storage Solutions in India | NASTOWN',
-    description: 'Enterprise NAS with high availability, expansion units, iSCSI and virtualisation support, plus dedicated support and AMC for critical workloads.',
+    title: 'Best NAS for Photographers, Video, Business & Home | NASTOWN',
+    description: 'The right NAS for photographers, video editors, creators, businesses, homes, CCTV and enterprise in India, with recommended models and drive setups for each.',
   },
   '/brands/synology': {
     title: 'Synology NAS Price in India | Authorized Dealer | NASTOWN',
