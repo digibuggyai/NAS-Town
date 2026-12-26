@@ -355,7 +355,7 @@ function Account({ user, onSignIn, onLogout }) {
 
       <div className="glass rounded-xl p-5 lg:col-span-2">
         <h2 className="font-medium">Sessions</h2>
-        <p className="mt-1 text-sm text-muted">Sessions end on their own after 8 hours. If you signed in on a shared or lost computer, end every session now.</p>
+        <p className="mt-1 text-sm text-muted">After you sign in with your authenticator code, you stay signed in on that browser for 7 days. If you signed in on a shared or lost computer, end every session now.</p>
         <button onClick={signOutEverywhere} className="btn btn-secondary mt-4 !py-2"><LogOut className="size-4" /> Sign out everywhere</button>
       </div>
     </section>

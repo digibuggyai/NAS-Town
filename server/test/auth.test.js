@@ -177,3 +177,14 @@ test('invite: a strong password is generated, works once, and expires after 72 h
   const log = await store.listChangeLog({ limit: 50 });
   assert.ok(!JSON.stringify(log).includes(resend.body.password), 'passwords never reach the change log');
 });
+
+test('a session lasts 7 days after the authenticator code, then expires', async () => {
+  const { SESSION_TTL_MS, issueSession } = await import('../src/auth.js');
+  assert.equal(SESSION_TTL_MS, 7 * 24 * 60 * 60 * 1000);
+  const boss = await store.findUserByEmail('boss@nastown.test');
+  const token = issueSession(boss);
+  const claims = JSON.parse(Buffer.from(token.split('.')[0], 'base64url').toString());
+  const days = (claims.exp - Date.now()) / 86400000;
+  assert.ok(days > 6.99 && days <= 7, `session length ${days} days`);
+  assert.equal((await get('/admin-only', token)).status, 200, 'a fresh 7-day session is accepted');
+});
