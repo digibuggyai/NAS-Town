@@ -186,10 +186,11 @@ function ConfiguratorLoaded({ P, sales, params, openedAt }) {
   const leadSent = useRef(new Set());
 
   const makePdf = (who) => {
-    const problem = quotationProblem(quotationOrder({ build, lines, raid: d.raid, speed }));
+    const line = lineSpec(build.driveLine);
+    const problem = quotationProblem(quotationOrder({ build, lines, raid: d.raid, speed, line }));
     setQuoteProblem(problem ?? '');
     if (problem) return false;
-    const opened = openQuotationPdf({ ref, build, lines, raid: d.raid, speed, customer: who });
+    const opened = openQuotationPdf({ ref, build, lines, raid: d.raid, speed, line, customer: who });
     setPdfBlocked(!opened);
     return opened;
   };

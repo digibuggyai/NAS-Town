@@ -4,11 +4,11 @@ export const money = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-
 const tb = (x) => (Number.isInteger(x) ? String(x) : String(Math.round(x * 10) / 10));
 
 const LAYOUTS = {
-  2: { cols: 2, rows: 1, w: 102, h: 262, gap: 10, cap: 22, label: 14 },
-  4: { cols: 4, rows: 1, w: 76, h: 262, gap: 10, cap: 22, label: 14 },
-  5: { cols: 5, rows: 1, w: 60, h: 262, gap: 8.5, cap: 19, label: 13 },
-  6: { cols: 3, rows: 2, w: 104.6, h: 126, gap: 10, cap: 22, label: 14 },
-  8: { cols: 4, rows: 2, w: 76, h: 126, gap: 10, cap: 22, label: 14 },
+  2: { cols: 2, rows: 1, w: 102, h: 262, gap: 10, cap: 16, label: 11 },
+  4: { cols: 4, rows: 1, w: 76, h: 262, gap: 10, cap: 16, label: 11 },
+  5: { cols: 5, rows: 1, w: 60, h: 262, gap: 8.5, cap: 14, label: 10.5 },
+  6: { cols: 3, rows: 2, w: 104.6, h: 126, gap: 10, cap: 16, label: 11 },
+  8: { cols: 4, rows: 2, w: 76, h: 126, gap: 10, cap: 16, label: 11 },
 };
 
 const ONE_FAILS = (p) => `${tb(p)} TB is kept for protection, so one drive can fail and your data stays.`;
@@ -79,9 +79,9 @@ export const STORAGE_CSS = `
   .qs-summary { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
   .qs-name { margin: 0; font-size: 21px; font-weight: 700; color: #063364; line-height: 1.2; }
   .qs-sub { margin: 4px 0 0; font-size: 15px; color: #35506B; line-height: 1.3; }
-  .qs-usable { margin: 0; font-size: 88px; font-weight: 700; color: #063364; line-height: 0.86; white-space: nowrap; }
+  .qs-usable { margin: 0; font-size: 58px; font-weight: 700; color: #063364; line-height: 0.86; white-space: nowrap; }
   .qs-usable-label { margin: 6px 0 0; font-size: 17px; font-weight: 600; color: #063364; }
-  .qs-none { margin: 0; font-size: 30px; font-weight: 700; color: #063364; line-height: 1.1; }
+  .qs-none { margin: 0; font-size: 22px; font-weight: 700; color: #063364; line-height: 1.1; }
   .qs-bar { display: flex; gap: 4px; height: 14px; }
   .qs-bar span { display: block; border-radius: 3px; min-width: 6px; }
   .qs-bar .qs-use { background: #36D6F0; }
@@ -160,9 +160,9 @@ export function itemTableHtml(items) {
 
 export function fitStorageText(doc) {
   for (const el of doc.querySelectorAll('.qs-usable[data-fit]')) {
-    let size = 88;
+    let size = 58;
     el.style.fontSize = `${size}px`;
-    while (el.scrollWidth > el.clientWidth && size > 32) {
+    while (el.scrollWidth > el.clientWidth && size > 28) {
       size -= 2;
       el.style.fontSize = `${size}px`;
     }

@@ -1,6 +1,6 @@
 import { RAID_INFO } from './logic.js';
-import { STORAGE_CSS, fitStorageText, itemTableHtml, money, storageProblem, storageSectionHtml } from './quoteStorage.js';
-import { digibuggy } from '../../data/site.js';
+import { STORAGE_CSS, fitStorageText, itemTableHtml, money, storageFacts, storageProblem, storageSectionHtml } from './quoteStorage.js';
+import { digibuggy, services } from '../../data/site.js';
 import { printWhenReady } from './printWindow.js';
 import { parentCompany, quotationSettings as Q } from '../../config/siteContent.js';
 
@@ -34,8 +34,21 @@ export function rupeesInWords(amount) {
 
 const fmtDate = (d) => d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
-export function quotationOrder({ build, lines, raid, speed }) {
+export function quotationOrder({ build, lines, raid, speed, line }) {
+  const m = build.model;
+  const memory = m.memory && m.memoryMax && !/not/i.test(m.memoryMax) ? `${m.memory}, up to ${m.memoryMax}` : m.memory;
+  const expansion = m.baysWithExpansion ? `Up to ${m.baysWithExpansion} bays with an expansion unit` : m.expansionNote;
   return {
+    specs: [
+      ['Processor', m.cpu],
+      ['Memory', memory],
+      ['Network', m.network],
+      ['Drives', `${build.drivesPerUnit * (build.units ?? 1)} × ${build.driveCap} TB ${build.driveLine}`],
+      ['NAS warranty', m.warranty],
+      ['Drive warranty', line?.warrantyYears ? `${line.warrantyYears} years` : null],
+      ['Expansion', expansion],
+      ['M.2 SSD slots', m.m2Slots ? String(m.m2Slots) : null],
+    ].filter(([, v]) => v),
     nas: { name: `${build.model.brand} ${build.model.model}`, bays: build.model.bays, network: speed ?? null },
     drives: Array.from({ length: build.drivesPerUnit * (build.units ?? 1) }, () => ({ tb: build.driveCap, label: build.driveLine })),
     raid: RAID_INFO[raid]?.title ?? raid,
@@ -56,7 +69,7 @@ const PAGE_CSS = `
   * { box-sizing: border-box; }
   html, body { margin: 0; background: #FFFFFF; }
   body { font-family: "Anek Latin", "Segoe UI", sans-serif; color: #0B2744; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .page { width: 794px; min-height: 1120px; margin: 0 auto; padding: 32px 94px 26px; display: flex; flex-direction: column; }
+  .page { width: 794px; min-height: 1120px; margin: 0 auto; padding: 32px 94px 26px; display: flex; flex-direction: column; justify-content: space-between; }
   .page + .page { break-before: page; page-break-before: always; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 12px; border-bottom: 2px solid #063364; }
   .brands { display: flex; align-items: center; gap: 14px; }
@@ -71,13 +84,13 @@ const PAGE_CSS = `
   .who { display: flex; gap: 48px; margin: 14px 0 18px; }
   .who span { display: block; font-size: 11px; color: #48627C; }
   .who strong { display: block; margin-top: 1px; font-size: 14px; font-weight: 600; color: #0B2744; }
-  .band { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-top: 14px; padding: 13px 18px; border-radius: 10px; background: #063364; color: #FFFFFF; break-inside: avoid; }
-  .band strong { display: block; font-size: 15px; font-weight: 600; }
-  .band span { display: block; margin-top: 1px; font-size: 11.5px; color: #D6E6F7; }
-  .band b { font-size: 26px; font-weight: 700; color: #5FE6FA; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .ship { margin: 10px 0 0; padding: 8px 12px; border: 1.5px solid #36D6F0; border-radius: 8px; font-size: 12px; color: #0B2744; break-inside: avoid; }
+  .band { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-top: 14px; padding: 11px 16px; border-radius: 10px; background: #063364; color: #FFFFFF; break-inside: avoid; }
+  .band strong { display: block; font-size: 13.5px; font-weight: 600; }
+  .band span { display: block; margin-top: 1px; font-size: 10.5px; color: #D6E6F7; }
+  .band b { font-size: 21px; font-weight: 700; color: #5FE6FA; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ship { margin: 10px 0 0; padding: 7px 12px; border: 1.5px solid #36D6F0; border-radius: 8px; font-size: 11px; color: #0B2744; break-inside: avoid; }
   .ship strong { color: #063364; }
-  .ready { display: flex; justify-content: space-between; gap: 24px; margin-top: auto; padding-top: 16px; font-size: 12px; line-height: 1.5; color: #35506B; break-inside: avoid; }
+  .ready { display: flex; justify-content: space-between; gap: 24px; padding-top: 14px; font-size: 12px; line-height: 1.5; color: #35506B; break-inside: avoid; }
   .ready h2 { margin: 0 0 2px; font-size: 14px; font-weight: 700; color: #063364; }
   .ready p { margin: 0; }
   .ready .contact { text-align: right; white-space: nowrap; }
@@ -102,18 +115,39 @@ const PAGE_CSS = `
   .bank dd { margin: 0; font-size: 12.5px; font-weight: 600; word-break: break-word; }
   .bank .qr { text-align: center; font-size: 10.5px; color: #D6E6F7; }
   .bank .qr img { display: block; width: 112px; height: 112px; padding: 5px; border-radius: 7px; background: #FFFFFF; margin-bottom: 5px; }
-  .foot { margin-top: auto; padding-top: 10px; border-top: 1px solid #B9CBDC; font-size: 10px; line-height: 1.5; color: #35506B; }
+  .sec2 { margin: 0 0 8px; font-size: 13.5px; font-weight: 700; color: #063364; }
+  .glance { margin-top: 16px; break-inside: avoid; }
+  .facts { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid #B9CBDC; border-radius: 10px; overflow: hidden; }
+  .facts div { padding: 7px 10px; border-right: 1px solid #DCE6F0; border-bottom: 1px solid #DCE6F0; }
+  .facts div:nth-child(3n) { border-right: 0; }
+  .facts dt { font-size: 10px; color: #48627C; }
+  .facts dd { margin: 1px 0 0; font-size: 11.5px; font-weight: 600; color: #0B2744; line-height: 1.3; }
+  .next { margin-top: 16px; break-inside: avoid; }
+  .steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .steps li { display: flex; gap: 9px; align-items: flex-start; padding: 10px 11px; border-radius: 10px; background: #F1F6FB; }
+  .steps b { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #063364; color: #5FE6FA; font-size: 11px; }
+  .steps strong { display: block; font-size: 11.5px; color: #063364; }
+  .steps span { display: block; margin-top: 2px; font-size: 10.5px; line-height: 1.4; color: #35506B; }
+  .after { margin-top: 18px; break-inside: avoid; }
+  .svc { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .svc li { padding: 9px 11px; border: 1px solid #B9CBDC; border-radius: 9px; }
+  .svc strong { display: block; font-size: 11.5px; color: #063364; }
+  .svc span { display: block; margin-top: 2px; font-size: 10.5px; line-height: 1.4; color: #35506B; }
+  .help { margin: 10px 0 0; font-size: 11.5px; color: #35506B; }
+  .help strong { color: #063364; }
+  .foot { margin-top: 16px; padding-top: 10px; border-top: 1px solid #B9CBDC; font-size: 10px; line-height: 1.5; color: #35506B; }
 `;
 
 const COMPACT_TABLE_CSS = `
-  .qs-items th { font-size: 11px; padding-bottom: 6px; }
-  .qs-items td { font-size: 13px; padding: 8px 0; }
+  .qs-items th { font-size: 10.5px; padding-bottom: 6px; }
+  .qs-items td { font-size: 12px; padding: 7px 0; }
   .qs-items .qs-item-name { font-weight: 600; }
-  .qs-items .qs-item-detail { font-size: 11px; }
-  .qs-name { font-size: 18px; }
-  .qs-sub { font-size: 13px; }
-  .qs-usable-label { font-size: 14px; }
-  .qs-explain { font-size: 12px; }
+  .qs-items .qs-item-detail { font-size: 10.5px; }
+  .qs-name { font-size: 15px; }
+  .qs-sub { font-size: 11.5px; }
+  .qs-usable-label { font-size: 12.5px; margin-top: 4px; }
+  .qs-explain { font-size: 11px; }
+  .qs-bar { height: 10px; }
 `;
 
 function header({ origin, title, ref, today, validUntil }) {
@@ -145,6 +179,24 @@ export function quotationHtml(order, { ref, customer = {}, today = new Date(), o
   const meta = { origin, ref, today, validUntil };
   const list = (items) => `<ul>${items.filter(Boolean).join('')}</ul>`;
   const li = (text) => `<li>${text}</li>`;
+  const facts = storageFacts(order);
+  const specs = [...(order.specs ?? [])];
+  if (facts.usable) specs.splice(4, 0, ['Capacity', `${facts.usable} TB usable of ${facts.raw} TB, ${order.raid}`]);
+  const glance = specs.length && order.items.length <= 4
+    ? `<section class="glance"><h2 class="sec2">Your setup at a glance</h2><dl class="facts">${specs.slice(0, 9).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>`
+    : '';
+  const SUPPORT = [
+    ['installation', 'Installation and setup', 'On site in Delhi NCR: network, storage pools and user accounts.'],
+    ['amc', 'Annual maintenance (AMC)', 'Regular health checks and priority help for your NAS.'],
+    ['remote-support', 'Remote support', 'Fix software and settings issues without a visit.'],
+    ['on-site-support', 'On-site support', 'A technician at your office or home.'],
+    ['repair', 'Repair and servicing', 'Diagnosis and repair for Synology and QNAP units.'],
+    ['upgrade', 'Upgrades', 'More RAM, SSD cache or faster networking later.'],
+  ];
+  const support = SUPPORT.map(([slug, title, text]) => {
+    const price = services.find((s) => s.slug === slug)?.price;
+    return `<li><strong>${esc(title)}</strong><span>${esc(price ? `${price.replace(/^Starting from/, 'From')}. ` : '')}${esc(text)}</span></li>`;
+  }).join('');
   const name = String(customer.name ?? '').trim();
   const phone = String(customer.phone ?? '').trim();
   const who = name || phone
@@ -175,6 +227,17 @@ export function quotationHtml(order, { ref, customer = {}, today = new Date(), o
     <b>${money(total)}</b>
   </div>
   <p class="ship"><strong>Shipping is extra: ${ship}</strong>, depending on the delivery distance. We confirm the exact amount with your order.</p>
+
+  ${glance}
+
+  <section class="next">
+    <h2 class="sec2">What happens next</h2>
+    <ol class="steps">
+      <li><b>1</b><div><strong>Confirm and book</strong><span>Reply with your quotation no. and pay ${money(booking)} (${Q.bookingPercent}%) to lock this price.</span></div></li>
+      <li><b>2</b><div><strong>We prepare your order</strong><span>We reserve the stock and confirm your dispatch date.</span></div></li>
+      <li><b>3</b><div><strong>Pay and receive</strong><span>Pay the balance of ${money(rest)}. We dispatch your order${install ? ' and install it at your site in Delhi NCR' : ''}.</span></div></li>
+    </ol>
+  </section>
 
   <div class="ready">
     <div><h2>Ready to order?</h2><p>Reply with quotation no. <strong style="white-space:nowrap">${esc(ref)}</strong><br>and we will confirm stock and delivery.</p></div>
@@ -248,6 +311,12 @@ export function quotationHtml(order, { ref, customer = {}, today = new Date(), o
     <div class="qr"><img src="${origin}${Q.bank.qr}" alt="UPI QR code">Scan to pay by UPI</div>
   </div>
 
+  <section class="after">
+    <h2 class="sec2">Support after you buy</h2>
+    <ul class="svc">${support}</ul>
+    <p class="help">Questions about this quotation? WhatsApp or call <strong>${esc(digibuggy.whatsapp)}</strong>, or email <strong>${esc(Q.email)}</strong>.</p>
+  </section>
+
   <footer class="foot">
     NASTOWN, a DigiBuggy company (${esc(parentCompany.legalName)}). GSTIN ${esc(parentCompany.gstin)}. nastown.com<br>
     ${esc(digibuggy.address)}<br>
@@ -257,8 +326,8 @@ export function quotationHtml(order, { ref, customer = {}, today = new Date(), o
 </body></html>`;
 }
 
-export function openQuotationPdf({ ref, build, lines, raid, speed, customer }) {
-  const order = quotationOrder({ build, lines, raid, speed });
+export function openQuotationPdf({ ref, build, lines, raid, speed, line, customer }) {
+  const order = quotationOrder({ build, lines, raid, speed, line });
   const win = window.open('', '_blank');
   if (!win) return false;
   win.document.write(quotationHtml(order, { ref, customer, origin: window.location.origin }));
