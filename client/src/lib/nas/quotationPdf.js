@@ -2,7 +2,7 @@ import { RAID_INFO } from './logic.js';
 import { STORAGE_CSS, fitStorageText, itemTableHtml, money, storageProblem, storageSectionHtml } from './quoteStorage.js';
 import { digibuggy } from '../../data/site.js';
 import { printWhenReady } from './printWindow.js';
-import { parentCompany } from '../../config/siteContent.js';
+import { parentCompany, quotationSettings as Q } from '../../config/siteContent.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -34,17 +34,6 @@ export function rupeesInWords(amount) {
 
 const fmtDate = (d) => d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
-export function quotationTerms({ validUntil, install }) {
-  return [
-    'All prices are in Indian Rupees and inclusive of GST.',
-    'Supply is subject to stock availability at the time of order.',
-    'Warranty on all hardware is as per the manufacturer’s terms.',
-    install ? 'On-site installation and setup is available in Delhi NCR only.' : null,
-    `This quotation is valid until ${fmtDate(validUntil)}.`,
-  ].filter(Boolean);
-}
-
-
 export function quotationOrder({ build, lines, raid, speed }) {
   return {
     nas: { name: `${build.model.brand} ${build.model.model}`, bays: build.model.bays, network: speed ?? null },
@@ -67,107 +56,212 @@ const PAGE_CSS = `
   * { box-sizing: border-box; }
   html, body { margin: 0; background: #FFFFFF; }
   body { font-family: "Anek Latin", "Segoe UI", sans-serif; color: #0B2744; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .page { width: 794px; min-height: 1120px; margin: 0 auto; padding: 32px 94px 24px; display: flex; flex-direction: column; }
-  .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 14px; border-bottom: 2px solid #063364; }
-  .brands { display: flex; align-items: center; gap: 16px; }
-  .brands .nt { height: 54px; }
-  .brands .sep { width: 1px; height: 38px; background: #B9CBDC; }
-  .brands .db { height: 15px; filter: brightness(0); }
+  .page { width: 794px; min-height: 1120px; margin: 0 auto; padding: 32px 94px 26px; display: flex; flex-direction: column; }
+  .page + .page { break-before: page; page-break-before: always; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 12px; border-bottom: 2px solid #063364; }
+  .brands { display: flex; align-items: center; gap: 14px; }
+  .brands .nt { height: 48px; }
+  .brands .sep { width: 1px; height: 34px; background: #B9CBDC; }
+  .brands .db { height: 13px; filter: brightness(0); }
   .doc { text-align: right; }
-  .doc h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: 0.16em; color: #063364; }
-  .doc table { margin: 4px 0 0 auto; border-collapse: collapse; font-size: 12.5px; }
+  .doc h1 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: 0.14em; color: #063364; text-transform: uppercase; }
+  .doc table { margin: 3px 0 0 auto; border-collapse: collapse; font-size: 11.5px; }
   .doc td { padding: 1px 0 1px 12px; }
   .doc td:first-child { color: #48627C; }
-  .greet { margin: 14px 0 16px; font-size: 14px; line-height: 1.45; color: #35506B; }
-  .greet strong { color: #0B2744; font-weight: 600; }
-  .totals { display: flex; justify-content: space-between; gap: 24px; margin-top: 14px; padding-top: 12px; border-top: 2px solid #063364; break-inside: avoid; }
-  .words { flex: 1; font-size: 13px; color: #48627C; }
-  .words strong { display: block; margin-top: 2px; font-size: 14px; font-weight: 600; color: #0B2744; line-height: 1.35; }
-  .sum { width: 250px; border-collapse: collapse; font-size: 14px; }
-  .sum td + td { text-align: right; font-variant-numeric: tabular-nums; }
-  .sum .grand td { padding: 9px 12px; background: #063364; color: #FFFFFF; font-size: 17px; font-weight: 700; }
-  .lower { display: flex; gap: 24px; margin-top: 14px; break-inside: avoid; }
-  .label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #48627C; margin: 0 0 6px; }
-  .terms { flex: 1; font-size: 12.5px; line-height: 1.45; color: #35506B; }
-  .terms ol { margin: 0; padding-left: 16px; }
-  .order { width: 236px; border: 1px solid #B9CBDC; border-radius: 10px; padding: 12px 14px; font-size: 12.5px; line-height: 1.45; color: #35506B; }
-  .order p { margin: 0 0 4px; }
-  .order strong { color: #0B2744; }
-  .foot { margin-top: auto; padding-top: 12px; border-top: 1px solid #B9CBDC; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; font-size: 11px; line-height: 1.5; color: #35506B; }
-  .foot .by { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-  .foot .by img { height: 11px; filter: brightness(0); opacity: 0.8; }
-  .spacer { height: 12px; }
+  .who { display: flex; gap: 48px; margin: 14px 0 18px; }
+  .who span { display: block; font-size: 11px; color: #48627C; }
+  .who strong { display: block; margin-top: 1px; font-size: 14px; font-weight: 600; color: #0B2744; }
+  .band { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-top: 14px; padding: 13px 18px; border-radius: 10px; background: #063364; color: #FFFFFF; break-inside: avoid; }
+  .band strong { display: block; font-size: 15px; font-weight: 600; }
+  .band span { display: block; margin-top: 1px; font-size: 11.5px; color: #D6E6F7; }
+  .band b { font-size: 26px; font-weight: 700; color: #5FE6FA; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ship { margin: 10px 0 0; padding: 8px 12px; border: 1.5px solid #36D6F0; border-radius: 8px; font-size: 12px; color: #0B2744; break-inside: avoid; }
+  .ship strong { color: #063364; }
+  .ready { display: flex; justify-content: space-between; gap: 24px; margin-top: auto; padding-top: 16px; font-size: 12px; line-height: 1.5; color: #35506B; break-inside: avoid; }
+  .ready h2 { margin: 0 0 2px; font-size: 14px; font-weight: 700; color: #063364; }
+  .ready p { margin: 0; }
+  .ready .contact { text-align: right; white-space: nowrap; }
+  .ready .contact strong { color: #063364; }
+  h2.sec { margin: 20px 0 8px; font-size: 15px; font-weight: 700; color: #063364; }
+  .pay { display: grid; grid-template-columns: 190px 1fr; gap: 10px; }
+  .pay div { border-radius: 10px; padding: 11px 16px; }
+  .pay b { display: block; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .pay span { display: block; font-size: 12px; font-weight: 600; }
+  .pay .book { background: #D9F7FD; color: #063364; }
+  .pay .rest { background: #063364; color: #FFFFFF; }
+  .terms { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
+  .terms h3 { margin: 16px 0 5px; font-size: 13.5px; font-weight: 700; color: #063364; }
+  .terms ul { margin: 0; padding-left: 15px; font-size: 11.5px; line-height: 1.45; color: #0B2744; }
+  .terms li { margin-bottom: 3px; }
+  .terms .hl { margin: 3px 0 6px -15px; padding: 6px 9px; border: 1.5px solid #36D6F0; border-radius: 7px; list-style: none; font-weight: 600; }
+  .bank { display: flex; gap: 18px; align-items: center; margin-top: 18px; padding: 15px 18px; border-radius: 10px; background: #063364; color: #FFFFFF; break-inside: avoid; }
+  .bank .info { flex: 1; }
+  .bank h2 { margin: 0 0 9px; font-size: 14px; font-weight: 700; color: #5FE6FA; }
+  .bank dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 7px 16px; }
+  .bank dt { font-size: 10.5px; color: #C9DCF0; }
+  .bank dd { margin: 0; font-size: 12.5px; font-weight: 600; word-break: break-word; }
+  .bank .qr { text-align: center; font-size: 10.5px; color: #D6E6F7; }
+  .bank .qr img { display: block; width: 112px; height: 112px; padding: 5px; border-radius: 7px; background: #FFFFFF; margin-bottom: 5px; }
+  .foot { margin-top: auto; padding-top: 10px; border-top: 1px solid #B9CBDC; font-size: 10px; line-height: 1.5; color: #35506B; }
 `;
 
-export function quotationHtml(order, { ref, today = new Date(), validDays = 7, origin }) {
-  const validUntil = new Date(today.getTime() + validDays * 86400000);
-  const total = order.items.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.unitPrice) || 0), 0);
-  const install = order.items.some((it) => /installation/i.test(it.name));
-  const font = (file, range) => `@font-face { font-family: "Anek Latin"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("${origin}/fonts/${file}") format("woff2"); unicode-range: ${range}; }`;
+const COMPACT_TABLE_CSS = `
+  .qs-items th { font-size: 11px; padding-bottom: 6px; }
+  .qs-items td { font-size: 13px; padding: 8px 0; }
+  .qs-items .qs-item-name { font-weight: 600; }
+  .qs-items .qs-item-detail { font-size: 11px; }
+  .qs-name { font-size: 18px; }
+  .qs-sub { font-size: 13px; }
+  .qs-usable-label { font-size: 14px; }
+  .qs-explain { font-size: 12px; }
+`;
 
-  return `<!doctype html><html lang="en-IN"><head><meta charset="utf-8">
-<title>NASTOWN quotation ${esc(ref)}</title>
-<style>
-  ${font('anek-latin.woff2', 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212')}
-  ${font('anek-latin-ext.woff2', 'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF')}
-  ${PAGE_CSS}
-  ${STORAGE_CSS}
-</style></head><body>
-<div class="page">
-  <header class="top">
+function header({ origin, title, ref, today, validUntil }) {
+  return `<header class="top">
     <div class="brands">
       <img class="nt" src="${origin}/nastown-logo-full.png" alt="NASTOWN">
       <span class="sep"></span>
       <img class="db" src="${origin}/digibuggy-logo.svg" alt="DigiBuggy">
     </div>
     <div class="doc">
-      <h1>QUOTATION</h1>
+      <h1>${esc(title)}</h1>
       <table>
         <tr><td>Quotation no.</td><td><strong>${esc(ref)}</strong></td></tr>
         <tr><td>Date</td><td>${esc(fmtDate(today))}</td></tr>
         <tr><td>Valid until</td><td>${esc(fmtDate(validUntil))}</td></tr>
       </table>
     </div>
-  </header>
+  </header>`;
+}
 
-  <p class="greet"><strong>Dear Customer,</strong> here is our quotation for your NAS storage setup. All prices include GST.</p>
+export function quotationHtml(order, { ref, customer = {}, today = new Date(), origin }) {
+  const validUntil = new Date(today.getTime() + Q.validDays * 86400000);
+  const total = order.items.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.unitPrice) || 0), 0);
+  const booking = Math.round((total * Q.bookingPercent) / 100);
+  const rest = Math.round(total) - booking;
+  const install = order.items.some((it) => /installation/i.test(it.name));
+  const ship = `${money(Q.shipping.min)} – ${money(Q.shipping.max)}`;
+  const font = (file, range) => `@font-face { font-family: "Anek Latin"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("${origin}/fonts/${file}") format("woff2"); unicode-range: ${range}; }`;
+  const meta = { origin, ref, today, validUntil };
+  const list = (items) => `<ul>${items.filter(Boolean).join('')}</ul>`;
+  const li = (text) => `<li>${text}</li>`;
+  const name = String(customer.name ?? '').trim();
+  const phone = String(customer.phone ?? '').trim();
+  const who = name || phone
+    ? `<div class="who">
+        ${name ? `<div><span>Prepared for</span><strong>${esc(name)}</strong></div>` : ''}
+        ${phone ? `<div><span>Phone</span><strong>${esc(phone)}</strong></div>` : ''}
+      </div>`
+    : '<div style="height:18px"></div>';
+
+  return `<!doctype html><html lang="en-IN"><head><meta charset="utf-8">
+<title>NASTOWN quotation ${esc(ref)}${name ? ` for ${esc(name)}` : ''}</title>
+<style>
+  ${font('anek-latin.woff2', 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212')}
+  ${font('anek-latin-ext.woff2', 'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF')}
+  ${PAGE_CSS}
+  ${STORAGE_CSS}
+  ${COMPACT_TABLE_CSS}
+</style></head><body>
+<div class="page">
+  ${header({ ...meta, title: 'Quotation' })}
+  ${who}
 
   ${storageSectionHtml(order)}
   ${itemTableHtml(order.items)}
 
-  <div class="totals">
-    <div class="words"><p class="label">Amount in words</p><strong>${esc(rupeesInWords(total))}</strong></div>
-    <table class="sum">
-      <tr class="grand"><td>Total (incl. GST)</td><td>${money(total)}</td></tr>
-    </table>
+  <div class="band">
+    <div><strong>Total, including GST</strong><span>${esc(rupeesInWords(total))}</span></div>
+    <b>${money(total)}</b>
   </div>
+  <p class="ship"><strong>Shipping is extra: ${ship}</strong>, depending on the delivery distance. We confirm the exact amount with your order.</p>
 
-  <div class="lower">
-    <div class="terms">
-      <p class="label">Terms &amp; conditions</p>
-      <ol>${quotationTerms({ validUntil, install }).map((t) => `<li>${esc(t)}</li>`).join('')}</ol>
-    </div>
-    <div class="order">
-      <p class="label">Ready to order?</p>
-      <p>Reply with quotation no. <strong style="white-space:nowrap">${esc(ref)}</strong> and we will confirm stock and delivery.</p>
-      <p>WhatsApp / Call: <strong>${esc(digibuggy.whatsapp)}</strong><br>Email: <strong>${esc(digibuggy.email)}</strong></p>
+  <div class="ready">
+    <div><h2>Ready to order?</h2><p>Reply with quotation no. <strong style="white-space:nowrap">${esc(ref)}</strong><br>and we will confirm stock and delivery.</p></div>
+    <div class="contact">
+      <p>WhatsApp / Call <strong>${esc(digibuggy.whatsapp)}</strong></p>
+      <p><strong>${esc(Q.email)}</strong></p>
+      <p>nastown.com</p>
     </div>
   </div>
+</div>
 
-  <div class="spacer"></div>
+<div class="page">
+  ${header({ ...meta, title: 'Terms & Payment' })}
+
+  <h2 class="sec">How you pay</h2>
+  <div class="pay">
+    <div class="book"><b>${money(booking)}</b><span>${Q.bookingPercent}% to book</span></div>
+    <div class="rest"><b>${money(rest)}</b><span>${100 - Q.bookingPercent}% before dispatch</span></div>
+  </div>
+
+  <div class="terms">
+    <section>
+      <h3>Price and booking</h3>
+      ${list([
+        li('All prices are in Indian Rupees and include 18% GST.'),
+        li(`This quotation is valid for ${Q.validDays} days only, until ${esc(fmtDate(validUntil))}.`),
+        li('The booking amount locks your price. A booking is valid for 15 days.'),
+        li(`Pay by NEFT, RTGS, IMPS or UPI. Credit and debit cards add ${Q.cardChargePercent}%.`),
+        li(`Cancellation after payment carries a deduction of ${Q.cancellationDeductionPercent}% of the amount paid.`),
+      ])}
+    </section>
+    <section>
+      <h3>Stock and delivery</h3>
+      ${list([
+        li('Supply is subject to stock availability at the time of order.'),
+        li('Dispatch starts only after full payment is received.'),
+        `<li class="hl">Shipping is charged extra by distance: ${ship}.</li>`,
+        li('Home delivery is optional and only in Delhi NCR.'),
+        install ? li('On-site installation and setup is available in Delhi NCR only.') : '',
+        li('If an item is unavailable, we supply an equivalent only after you approve it.'),
+      ])}
+    </section>
+    <section>
+      <h3>Warranty</h3>
+      ${list([
+        li('Warranty on all hardware is as per the manufacturer’s terms.'),
+        li('Claims go directly to the nearest authorised service centre, and we help you coordinate.'),
+        li('You receive the original invoice and warranty documents.'),
+      ])}
+    </section>
+    <section>
+      <h3>Not covered by warranty</h3>
+      ${list([
+        li('Impact, liquid, fire, lightning, disaster, misuse or mishandling.'),
+        li('Voltage fluctuation, power surges, use without a UPS, or poor earthing.'),
+        li('Unauthorised modification, or pirated or unlicensed software.'),
+      ])}
+    </section>
+  </div>
+
+  <div class="bank">
+    <div class="info">
+      <h2>Pay to ${esc(Q.bank.payee)}</h2>
+      <dl>
+        <div><dt>${esc(Q.bank.accountType)}</dt><dd>${esc(Q.bank.account)}</dd></div>
+        <div><dt>IFSC</dt><dd>${esc(Q.bank.ifsc)}</dd></div>
+        <div><dt>Bank</dt><dd>${esc(Q.bank.bank)}</dd></div>
+        <div><dt>UPI ID</dt><dd>${esc(Q.bank.upi)}</dd></div>
+      </dl>
+    </div>
+    <div class="qr"><img src="${origin}${Q.bank.qr}" alt="UPI QR code">Scan to pay by UPI</div>
+  </div>
+
   <footer class="foot">
-    <span>NASTOWN, a DigiBuggy company (${esc(parentCompany.legalName)}) · ${esc(digibuggy.address)} · nastown.com<br>This is a computer-generated quotation and does not need a signature.</span>
-    <span class="by">NASTOWN by <img src="${origin}/digibuggy-logo.svg" alt="DigiBuggy"></span>
+    NASTOWN, a DigiBuggy company (${esc(parentCompany.legalName)}). GSTIN ${esc(parentCompany.gstin)}. nastown.com<br>
+    ${esc(digibuggy.address)}<br>
+    This is a computer-generated quotation and does not need a signature.
   </footer>
 </div>
 </body></html>`;
 }
 
-export function openQuotationPdf({ ref, build, price, lines, raid, speed, validDays = 7 }) {
-  const order = quotationOrder({ build, price, lines, raid, speed });
+export function openQuotationPdf({ ref, build, lines, raid, speed, customer }) {
+  const order = quotationOrder({ build, lines, raid, speed });
   const win = window.open('', '_blank');
   if (!win) return false;
-  win.document.write(quotationHtml(order, { ref, validDays, origin: window.location.origin }));
+  win.document.write(quotationHtml(order, { ref, customer, origin: window.location.origin }));
   win.document.close();
   const fonts = win.document.fonts?.ready ?? Promise.resolve();
   Promise.race([fonts, new Promise((done) => setTimeout(done, 1500))]).then(() => {

@@ -8,7 +8,6 @@ import {
 import {
   buildSpecs, classLabel, compareRows, driveLineSpecs, driveNotes, expansionBadge, findLine, keyDriveSpecs, keySpecs, modelSpecs,
 } from '../../lib/nas/specs.js';
-import { openEstimatePdf } from '../../lib/nas/estimatePdf.js';
 import { openQuotationPdf, quotationOrder, quotationProblem } from '../../lib/nas/quotationPdf.js';
 import { api } from '../../lib/api.js';
 import { waLink } from '../../data/site.js';
@@ -65,6 +64,54 @@ export default function Configurator({ source = 'public', params }) {
     );
   }
   return <ConfiguratorLoaded P={pricing} sales={source === 'sales'} params={params} openedAt={openedAt} />;
+}
+
+const CUSTOMER_KEY = 'nastown.customer';
+
+function savedCustomer() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CUSTOMER_KEY));
+    return c?.name && c?.phone ? c : null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberCustomer(c) {
+  try { localStorage.setItem(CUSTOMER_KEY, JSON.stringify(c)); } catch { void 0; }
+}
+
+function cleanMobile(value) {
+  const digits = String(value ?? '').replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '');
+  return /^[6-9]\d{9}$/.test(digits) ? `+91 ${digits.slice(0, 5)} ${digits.slice(5)}` : null;
+}
+
+function CustomerForm({ initial, onDone }) {
+  const [error, setError] = useState('');
+  function submit(e) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const name = String(f.get('name') ?? '').trim().replace(/\s+/g, ' ').slice(0, 80);
+    const phone = cleanMobile(f.get('phone'));
+    if (name.length < 2) return setError('Please enter your name.');
+    if (!phone) return setError('Please enter a valid 10-digit mobile number.');
+    onDone({ name, phone });
+  }
+  return (
+    <form onSubmit={submit} className="grid gap-3">
+      <p className="text-sm text-muted">Your name and mobile number go on the quotation, so our team can help you with it.</p>
+      <label className="grid gap-1">
+        <span className="text-sm text-muted">Your name</span>
+        <input name="name" required autoFocus defaultValue={initial?.name ?? ''} autoComplete="name" maxLength={80} className="field !py-2.5" />
+      </label>
+      <label className="grid gap-1">
+        <span className="text-sm text-muted">Mobile number</span>
+        <input name="phone" required defaultValue={initial?.phone?.replace(/^\+91\s*/, '') ?? ''} inputMode="tel" autoComplete="tel" placeholder="10-digit mobile" maxLength={16} className="field !py-2.5" />
+      </label>
+      {error && <p role="alert" className="text-sm text-error">{error}</p>}
+      <button className="btn btn-primary w-full"><Download className="size-4" /> Get my quotation</button>
+    </form>
+  );
 }
 
 const NO_EDITS = {};
@@ -133,16 +180,53 @@ function ConfiguratorLoaded({ P, sales, params, openedAt }) {
 
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [quoteProblem, setQuoteProblem] = useState('');
+  const [staffCustomer, setStaffCustomer] = useState({ name: '', phone: '' });
+  const [customer, setCustomer] = useState(savedCustomer);
+  const [askCustomer, setAskCustomer] = useState(false);
+  const leadSent = useRef(new Set());
+
+  const makePdf = (who) => {
+    const problem = quotationProblem(quotationOrder({ build, lines, raid: d.raid, speed }));
+    setQuoteProblem(problem ?? '');
+    if (problem) return false;
+    const opened = openQuotationPdf({ ref, build, lines, raid: d.raid, speed, customer: who });
+    setPdfBlocked(!opened);
+    return opened;
+  };
+
+  const sendPdfLead = (who) => {
+    if (leadSent.current.has(ref)) return;
+    leadSent.current.add(ref);
+    api.enquire({
+      type: 'configurator',
+      name: who.name,
+      phone: who.phone,
+      message: 'Downloaded the quotation PDF from the configurator.',
+      payload: {
+        ref,
+        summary,
+        configuration: {
+          model: build.model.model, brand: build.model.brand, units: build.units, drives: price.totalDrives,
+          driveCap: build.driveCap, driveLine: build.driveLine, raid: d.raid, usableTB: build.totalUsable,
+          install: a.includeInstall, amc: a.includeAMC, ramSku: a.ramSku, nicSku: a.nicSku,
+        },
+        estimate: { hardware: Math.round(price.hardware), total: Math.round(price.total) },
+      },
+    }).catch(() => leadSent.current.delete(ref));
+  };
+
   const downloadPdf = () => {
     if (!build || !price) return;
-    if (sales) {
-      const problem = quotationProblem(quotationOrder({ build, lines, raid: d.raid, speed }));
-      setQuoteProblem(problem ?? '');
-      if (problem) return;
-    }
-    setPdfBlocked(!(sales
-      ? openQuotationPdf({ ref, build, price: finalPrice, lines, raid: d.raid, speed })
-      : openEstimatePdf({ ref, build, price, lines, raid: d.raid, speed, mode: d.mode, targetTB: d.targetTB, budget: a.budget })));
+    if (sales) return makePdf(staffCustomer);
+    if (!customer) return setAskCustomer(true);
+    if (makePdf(customer)) sendPdfLead(customer);
+  };
+
+  const confirmCustomer = (who) => {
+    rememberCustomer(who);
+    setCustomer(who);
+    setAskCustomer(false);
+    if (makePdf(who)) sendPdfLead(who);
   };
 
   const { popup, closePopup, nudge, openNudge, dismissNudge, offer, setOffer } = useOfferPopups({ enabled: !sales, interacted, quoteReady: Boolean(build && price), quoteSent, openedAt });
@@ -475,7 +559,16 @@ function ConfiguratorLoaded({ P, sales, params, openedAt }) {
                 {sales ? <CopySummary text={summary} disabled={blocked} /> : (
                   <button onClick={() => setQuoteOpen(true)} className="btn btn-primary w-full">{quoteSent ? <><CheckCircle2 className="size-4" /> Quotation requested</> : 'Request formal quotation'}</button>
                 )}
-                <button onClick={downloadPdf} disabled={blocked} className="btn btn-secondary w-full"><Download className="size-4" /> {sales ? 'Download quotation (PDF)' : 'Download estimate (PDF)'}</button>
+                {sales && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <input value={staffCustomer.name} onChange={(e) => setStaffCustomer((c) => ({ ...c, name: e.target.value.slice(0, 80) }))} placeholder="Customer name (optional)" aria-label="Customer name, optional" className="field !py-2 text-sm" />
+                    <input value={staffCustomer.phone} onChange={(e) => setStaffCustomer((c) => ({ ...c, phone: e.target.value.slice(0, 20) }))} placeholder="Phone (optional)" inputMode="tel" aria-label="Customer phone, optional" className="field !py-2 text-sm" />
+                  </div>
+                )}
+                <button onClick={downloadPdf} disabled={blocked} className="btn btn-secondary w-full"><Download className="size-4" /> Download quotation (PDF)</button>
+                {!sales && customer && (
+                  <p className="text-center text-xs text-subtle">For {customer.name} · {customer.phone} · <button type="button" onClick={() => setAskCustomer(true)} className="underline hover:text-fg">change</button></p>
+                )}
                 {pdfBlocked && <p className="text-xs text-warning">Your browser blocked the estimate window. Allow pop-ups for this site and try again.</p>}
                 {quoteProblem && <p role="alert" className="text-xs text-error">Quotation not created: {quoteProblem}</p>}
               </div>
@@ -497,6 +590,12 @@ function ConfiguratorLoaded({ P, sales, params, openedAt }) {
           </div>
           <button onClick={() => panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="btn !bg-white !py-2 !text-xs !text-fg">View estimate</button>
         </div>
+      )}
+
+      {!sales && (
+        <Dialog open={askCustomer} onClose={() => setAskCustomer(false)} title="Your quotation">
+          {askCustomer && <CustomerForm initial={customer} onDone={confirmCustomer} />}
+        </Dialog>
       )}
 
       <Dialog open={dialog?.kind === 'model'} onClose={() => setDialog(null)} title={dialog?.kind === 'model' ? `${dialog.item.model.brand} ${dialog.item.model.model}` : ''}>
