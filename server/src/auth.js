@@ -117,6 +117,7 @@ export const requireRole = (...roles) => async (req, res, next) => {
   if (!roles.includes(user.role)) return res.status(403).json({ error: 'You do not have access to this.' });
   req.user = { sub: user.id, email: user.email, name: user.name, role: user.role };
   req.account = user;
+  req.sessionExpiresAt = claims.exp;
   next();
 };
 export const requireAdmin = requireRole('admin');

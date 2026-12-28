@@ -9,7 +9,7 @@ import {
   buildSpecs, classLabel, compareRows, driveLineSpecs, driveNotes, expansionBadge, findLine, keyDriveSpecs, keySpecs, modelSpecs,
 } from '../../lib/nas/specs.js';
 import { openEstimatePdf } from '../../lib/nas/estimatePdf.js';
-import { openQuotationPdf } from '../../lib/nas/quotationPdf.js';
+import { openQuotationPdf, quotationOrder, quotationProblem } from '../../lib/nas/quotationPdf.js';
 import { api } from '../../lib/api.js';
 import { waLink } from '../../data/site.js';
 import { Dialog } from './parts.jsx';
@@ -132,8 +132,14 @@ function ConfiguratorLoaded({ P, sales, params, openedAt }) {
   }, []);
 
   const [quoteOpen, setQuoteOpen] = useState(false);
+  const [quoteProblem, setQuoteProblem] = useState('');
   const downloadPdf = () => {
     if (!build || !price) return;
+    if (sales) {
+      const problem = quotationProblem(quotationOrder({ build, lines, raid: d.raid, speed }));
+      setQuoteProblem(problem ?? '');
+      if (problem) return;
+    }
     setPdfBlocked(!(sales
       ? openQuotationPdf({ ref, build, price: finalPrice, lines, raid: d.raid, speed })
       : openEstimatePdf({ ref, build, price, lines, raid: d.raid, speed, mode: d.mode, targetTB: d.targetTB, budget: a.budget })));
@@ -471,6 +477,7 @@ function ConfiguratorLoaded({ P, sales, params, openedAt }) {
                 )}
                 <button onClick={downloadPdf} disabled={blocked} className="btn btn-secondary w-full"><Download className="size-4" /> {sales ? 'Download quotation (PDF)' : 'Download estimate (PDF)'}</button>
                 {pdfBlocked && <p className="text-xs text-warning">Your browser blocked the estimate window. Allow pop-ups for this site and try again.</p>}
+                {quoteProblem && <p role="alert" className="text-xs text-error">Quotation not created: {quoteProblem}</p>}
               </div>
               <p className="mt-4 text-xs leading-relaxed text-subtle">
                 Prices include GST and come from our live price list. This is an estimate: availability and final pricing are confirmed in your formal quotation. Ref {ref}.

@@ -3,7 +3,7 @@ import * as store from './db/store.js';
 import { failureCounter, rateLimit } from './rate-limit.js';
 import {
   burnPasswordCheck, clearFailures, hashPassword, isLocked, issueSession, issueTicket, newRecoveryCodes, passwordProblem,
-  readTicket, recordFailure, recoveryCodesLeft, requireSignedIn, startTotpSetup, tempPasswordExpired, useRecoveryCode, verifyPassword, verifyTotp,
+  readTicket, recordFailure, recoveryCodesLeft, requireSignedIn, SESSION_TTL_MS, startTotpSetup, tempPasswordExpired, useRecoveryCode, verifyPassword, verifyTotp,
 } from './auth.js';
 
 const router = Router();
@@ -29,7 +29,7 @@ async function finish(res, user, extra = {}) {
   if (user.mustChangePassword) return res.json({ step: 'password', ticket: issueTicket(user, 'password'), ...extra });
   await clearFailures(user);
   const fresh = await store.findUserById(user.id);
-  res.json({ step: 'done', token: issueSession(fresh), user: userView(fresh), ...extra });
+  res.json({ step: 'done', token: issueSession(fresh), user: { ...userView(fresh), sessionExpiresAt: Date.now() + SESSION_TTL_MS }, ...extra });
 }
 
 router.post('/auth/login', loginLimit, ipGuard, async (req, res) => {
@@ -95,7 +95,7 @@ router.post('/auth/first-password', codeLimit, async (req, res) => {
   await finish(res, await store.findUserById(user.id));
 });
 
-router.get('/auth/me', requireSignedIn, (req, res) => res.json({ user: userView(req.account) }));
+router.get('/auth/me', requireSignedIn, (req, res) => res.json({ user: { ...userView(req.account), sessionExpiresAt: req.sessionExpiresAt } }));
 
 router.post('/auth/password', requireSignedIn, accountLimit, async (req, res) => {
   const user = req.account;
@@ -111,7 +111,7 @@ router.post('/auth/password', requireSignedIn, accountLimit, async (req, res) =>
   await store.updateUserSecurity(user.id, { passwordHash: hashPassword(next), tokenVersion: (user.tokenVersion ?? 0) + 1, failedLogins: 0 });
   await audit(user, '(password changed)', 'by the user', req.ip);
   const fresh = await store.findUserById(user.id);
-  res.json({ token: issueSession(fresh), user: userView(fresh) });
+  res.json({ token: issueSession(fresh), user: { ...userView(fresh), sessionExpiresAt: Date.now() + SESSION_TTL_MS } });
 });
 
 router.post('/auth/recovery-codes', requireSignedIn, accountLimit, async (req, res) => {

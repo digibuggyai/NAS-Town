@@ -1,4 +1,5 @@
-import { RAID_INFO, inr } from './logic.js';
+import { RAID_INFO } from './logic.js';
+import { STORAGE_CSS, fitStorageText, itemTableHtml, money, storageProblem, storageSectionHtml } from './quoteStorage.js';
 import { digibuggy } from '../../data/site.js';
 import { printWhenReady } from './printWindow.js';
 import { parentCompany } from '../../config/siteContent.js';
@@ -43,90 +44,77 @@ export function quotationTerms({ validUntil, install }) {
   ].filter(Boolean);
 }
 
-export function openQuotationPdf({ ref, build, price, lines, raid, speed, validDays = 7 }) {
-  const win = window.open('', '_blank');
-  if (!win) return false;
-  const origin = window.location.origin;
-  const today = new Date();
+
+export function quotationOrder({ build, lines, raid, speed }) {
+  return {
+    nas: { name: `${build.model.brand} ${build.model.model}`, bays: build.model.bays, network: speed ?? null },
+    drives: Array.from({ length: build.drivesPerUnit * (build.units ?? 1) }, () => ({ tb: build.driveCap, label: build.driveLine })),
+    raid: RAID_INFO[raid]?.title ?? raid,
+    usableTB: null,
+    items: lines.filter((l) => !l.subtotal && !l.total).map((l) => ({
+      name: l.label,
+      detail: l.detail ?? '',
+      qty: l.qty ?? 1,
+      unitPrice: l.qty != null ? l.rate : l.quote,
+    })),
+  };
+}
+
+export { storageProblem as quotationProblem };
+
+const PAGE_CSS = `
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #FFFFFF; }
+  body { font-family: "Anek Latin", "Segoe UI", sans-serif; color: #0B2744; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 794px; min-height: 1120px; margin: 0 auto; padding: 32px 94px 24px; display: flex; flex-direction: column; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 14px; border-bottom: 2px solid #063364; }
+  .brands { display: flex; align-items: center; gap: 16px; }
+  .brands .nt { height: 54px; }
+  .brands .sep { width: 1px; height: 38px; background: #B9CBDC; }
+  .brands .db { height: 15px; filter: brightness(0); }
+  .doc { text-align: right; }
+  .doc h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: 0.16em; color: #063364; }
+  .doc table { margin: 4px 0 0 auto; border-collapse: collapse; font-size: 12.5px; }
+  .doc td { padding: 1px 0 1px 12px; }
+  .doc td:first-child { color: #48627C; }
+  .greet { margin: 14px 0 16px; font-size: 14px; line-height: 1.45; color: #35506B; }
+  .greet strong { color: #0B2744; font-weight: 600; }
+  .totals { display: flex; justify-content: space-between; gap: 24px; margin-top: 14px; padding-top: 12px; border-top: 2px solid #063364; break-inside: avoid; }
+  .words { flex: 1; font-size: 13px; color: #48627C; }
+  .words strong { display: block; margin-top: 2px; font-size: 14px; font-weight: 600; color: #0B2744; line-height: 1.35; }
+  .sum { width: 250px; border-collapse: collapse; font-size: 14px; }
+  .sum td + td { text-align: right; font-variant-numeric: tabular-nums; }
+  .sum .grand td { padding: 9px 12px; background: #063364; color: #FFFFFF; font-size: 17px; font-weight: 700; }
+  .lower { display: flex; gap: 24px; margin-top: 14px; break-inside: avoid; }
+  .label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #48627C; margin: 0 0 6px; }
+  .terms { flex: 1; font-size: 12.5px; line-height: 1.45; color: #35506B; }
+  .terms ol { margin: 0; padding-left: 16px; }
+  .order { width: 236px; border: 1px solid #B9CBDC; border-radius: 10px; padding: 12px 14px; font-size: 12.5px; line-height: 1.45; color: #35506B; }
+  .order p { margin: 0 0 4px; }
+  .order strong { color: #0B2744; }
+  .foot { margin-top: auto; padding-top: 12px; border-top: 1px solid #B9CBDC; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; font-size: 11px; line-height: 1.5; color: #35506B; }
+  .foot .by { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .foot .by img { height: 11px; filter: brightness(0); opacity: 0.8; }
+  .spacer { height: 12px; }
+`;
+
+export function quotationHtml(order, { ref, today = new Date(), validDays = 7, origin }) {
   const validUntil = new Date(today.getTime() + validDays * 86400000);
-  const install = lines.some((l) => l.key === 'install');
-  const termList = quotationTerms({ validUntil, install });
+  const total = order.items.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.unitPrice) || 0), 0);
+  const install = order.items.some((it) => /installation/i.test(it.name));
+  const font = (file, range) => `@font-face { font-family: "Anek Latin"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("${origin}/fonts/${file}") format("woff2"); unicode-range: ${range}; }`;
 
-  let sno = 0;
-  const items = lines.filter((l) => !l.subtotal && !l.total).map((l) => {
-    sno += 1;
-    const qty = l.qty ?? 1;
-    const rate = l.qty != null ? l.rate : l.quote;
-    return `<tr>
-      <td class="c">${sno}</td>
-      <td><strong>${esc(l.label)}</strong>${l.detail ? `<div class="muted">${esc(l.detail)}</div>` : ''}</td>
-      <td class="c">${esc(qty)}</td>
-      <td class="num">${inr(rate)}</td>
-      <td class="num">${inr(l.quote)}</td>
-    </tr>`;
-  }).join('');
-
-  const find = (key) => lines.find((l) => l.key === key);
-  const parts = [
-    ['Hardware', find('hardware')?.quote],
-    ['Installation & setup', find('install')?.quote],
-    ['Annual maintenance (AMC)', find('amc')?.quote],
-  ].filter(([, v]) => v != null);
-  const summary = parts.length > 1 ? parts.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${inr(v)}</td></tr>`).join('') : '';
-
-  win.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8">
+  return `<!doctype html><html lang="en-IN"><head><meta charset="utf-8">
 <title>NASTOWN quotation ${esc(ref)}</title>
 <style>
-  @page { size: A4; margin: 12mm 12mm 14mm; }
-  * { box-sizing: border-box; }
-  body { font-family: Manrope, "Segoe UI", system-ui, sans-serif; color: #1e293b; margin: 0; font-size: 11.5px; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 12px; }
-  .brands { display: flex; align-items: center; gap: 18px; }
-  .brands .nt { height: 62px; }
-  .brands .sep { width: 1px; height: 44px; background: #cbd5e1; }
-  .brands .db { height: 16px; filter: brightness(0); }
-  .doc { text-align: right; }
-  .doc h1 { margin: 0; font-size: 24px; letter-spacing: .18em; color: #1d4ed8; }
-  .doc table { margin-left: auto; margin-top: 6px; border-collapse: collapse; }
-  .doc td { padding: 1px 0 1px 12px; font-size: 11px; }
-  .doc td:first-child { color: #64748b; }
-  .bar { height: 4px; background: linear-gradient(90deg, #1d4ed8, #3a67ff 60%, #93c5fd); border-radius: 4px; }
-  .parties { margin: 14px 0; }
-  .label { font-size: 9.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #64748b; margin-bottom: 4px; }
-  .muted { color: #64748b; font-size: 10.5px; }
-  .spec { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin-bottom: 14px; }
-  .spec div { padding: 8px 10px; border-right: 1px solid #e2e8f0; background: #f8fafc; }
-  .spec div:last-child { border-right: 0; }
-  .spec b { display: block; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: #64748b; font-weight: 700; }
-  .spec span { font-weight: 700; font-size: 12px; }
-  table.items { width: 100%; border-collapse: collapse; }
-  .items th { background: #1e293b; color: #fff; font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; text-align: left; padding: 8px; }
-  .items td { padding: 8px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
-  .items tr:nth-child(even) td { background: #f8fafc; }
-  .c { text-align: center; }
-  .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .items th.num, .items th.c { text-align: right; }
-  .items th.c { text-align: center; }
-  .totals { display: grid; grid-template-columns: 1fr 260px; gap: 16px; margin-top: 12px; align-items: start; }
-  .words { border: 1px dashed #cbd5e1; border-radius: 8px; padding: 10px 12px; }
-  .words strong { display: block; font-size: 12px; margin-top: 2px; }
-  table.sum { width: 100%; border-collapse: collapse; }
-  .sum td { padding: 5px 8px; }
-  .sum tr.grand td { background: #1d4ed8; color: #fff; font-weight: 700; font-size: 14px; padding: 9px 8px; }
-  .sum tr.grand td:first-child { border-radius: 6px 0 0 6px; }
-  .sum tr.grand td:last-child { border-radius: 0 6px 6px 0; }
-  .lower { display: grid; grid-template-columns: 1fr 250px; gap: 16px; margin-top: 18px; }
-  ol { margin: 0; padding-left: 16px; }
-  ol li { margin-bottom: 2px; }
-  .order { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px 12px; }
-  .order p { margin: 4px 0 0; }
-  .greet { margin: 0 0 4px; font-weight: 700; font-size: 12.5px; }
-  .intro { margin: 0; color: #334155; }
-  .foot { margin-top: 18px; padding-top: 10px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 10px; color: #64748b; }
-  .foot img { height: 11px; filter: brightness(0); opacity: .75; }
-  @media screen { body { max-width: 860px; margin: 24px auto; padding: 0 20px; } }
+  ${font('anek-latin.woff2', 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212')}
+  ${font('anek-latin-ext.woff2', 'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF')}
+  ${PAGE_CSS}
+  ${STORAGE_CSS}
 </style></head><body>
-  <div class="top">
+<div class="page">
+  <header class="top">
     <div class="brands">
       <img class="nt" src="${origin}/nastown-logo-full.png" alt="NASTOWN">
       <span class="sep"></span>
@@ -140,57 +128,51 @@ export function openQuotationPdf({ ref, build, price, lines, raid, speed, validD
         <tr><td>Valid until</td><td>${esc(fmtDate(validUntil))}</td></tr>
       </table>
     </div>
-  </div>
-  <div class="bar"></div>
+  </header>
 
-  <div class="parties">
-    <p class="greet">Dear Customer,</p>
-    <p class="intro">Thank you for your interest in NASTOWN. As discussed, please find below our quotation for your NAS storage setup, with the NAS, drives and services itemised. All prices include GST.</p>
-  </div>
+  <p class="greet"><strong>Dear Customer,</strong> here is our quotation for your NAS storage setup. All prices include GST.</p>
 
-  <div class="spec">
-    <div><b>NAS</b><span>${esc(build.model.brand)} ${esc(build.model.model)}</span></div>
-    <div><b>Bays</b><span>${esc(build.model.bays)}</span></div>
-    <div><b>Drives</b><span>${esc(price.totalDrives)} × ${esc(build.driveCap)} TB</span></div>
-    <div><b>RAID</b><span>${esc(RAID_INFO[raid].title)}</span></div>
-    <div><b>Usable</b><span>${esc(build.totalUsable)} TB</span></div>
-  </div>
-
-  <table class="items">
-    <thead><tr><th class="c" style="width:34px">#</th><th>Description</th><th class="c" style="width:44px">Qty</th><th class="num" style="width:100px">Unit price</th><th class="num" style="width:110px">Amount</th></tr></thead>
-    <tbody>${items}</tbody>
-  </table>
+  ${storageSectionHtml(order)}
+  ${itemTableHtml(order.items)}
 
   <div class="totals">
-    <div class="words">
-      <div class="label">Amount in words</div>
-      <strong>${esc(rupeesInWords(price.total))}</strong>
-      ${speed ? `<div class="muted" style="margin-top:6px">Network: ${esc(speed)}</div>` : ''}
-    </div>
+    <div class="words"><p class="label">Amount in words</p><strong>${esc(rupeesInWords(total))}</strong></div>
     <table class="sum">
-      ${summary}
-      <tr class="grand"><td>Total (incl. GST)</td><td class="num">${inr(price.total)}</td></tr>
+      <tr class="grand"><td>Total (incl. GST)</td><td>${money(total)}</td></tr>
     </table>
   </div>
 
   <div class="lower">
-    <div>
-      <div class="label">Terms &amp; conditions</div>
-      <ol>${termList.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>
+    <div class="terms">
+      <p class="label">Terms &amp; conditions</p>
+      <ol>${quotationTerms({ validUntil, install }).map((t) => `<li>${esc(t)}</li>`).join('')}</ol>
     </div>
     <div class="order">
-      <div class="label">Ready to order?</div>
-      <p>Reply to us with quotation no. <strong style="white-space:nowrap">${esc(ref)}</strong> and we will confirm stock and delivery.</p>
+      <p class="label">Ready to order?</p>
+      <p>Reply with quotation no. <strong style="white-space:nowrap">${esc(ref)}</strong> and we will confirm stock and delivery.</p>
       <p>WhatsApp / Call: <strong>${esc(digibuggy.whatsapp)}</strong><br>Email: <strong>${esc(digibuggy.email)}</strong></p>
     </div>
   </div>
 
-  <div class="foot">
+  <div class="spacer"></div>
+  <footer class="foot">
     <span>NASTOWN, a DigiBuggy company (${esc(parentCompany.legalName)}) · ${esc(digibuggy.address)} · nastown.com<br>This is a computer-generated quotation and does not need a signature.</span>
-    <span style="display:flex;align-items:center;gap:6px">NASTOWN by <img src="${origin}/digibuggy-logo.svg" alt="DigiBuggy"></span>
-  </div>
-</body></html>`);
+    <span class="by">NASTOWN by <img src="${origin}/digibuggy-logo.svg" alt="DigiBuggy"></span>
+  </footer>
+</div>
+</body></html>`;
+}
+
+export function openQuotationPdf({ ref, build, price, lines, raid, speed, validDays = 7 }) {
+  const order = quotationOrder({ build, price, lines, raid, speed });
+  const win = window.open('', '_blank');
+  if (!win) return false;
+  win.document.write(quotationHtml(order, { ref, validDays, origin: window.location.origin }));
   win.document.close();
-  printWhenReady(win);
+  const fonts = win.document.fonts?.ready ?? Promise.resolve();
+  Promise.race([fonts, new Promise((done) => setTimeout(done, 1500))]).then(() => {
+    fitStorageText(win.document);
+    printWhenReady(win);
+  });
   return true;
 }

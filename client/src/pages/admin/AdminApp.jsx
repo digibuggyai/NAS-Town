@@ -21,7 +21,20 @@ export default function AdminApp() {
       <meta name="robots" content="noindex, nofollow" />
       <Seo title="Staff | NASTOWN" description="NASTOWN staff area." noindex />
       {auth.loading ? (
-        <div className="grid min-h-screen place-items-center"><Loader2 className="size-6 animate-spin text-muted" /></div>
+        <div className="grid min-h-screen place-items-center text-center">
+          <div>
+            <Loader2 className="mx-auto size-6 animate-spin text-muted" />
+            {auth.offline && <p className="mt-3 text-sm text-muted">Reconnecting to the server…</p>}
+          </div>
+        </div>
+      ) : auth.offline ? (
+        <div className="grid min-h-screen place-items-center px-4 text-center">
+          <div className="glass max-w-sm rounded-xl p-7">
+            <h1 className="text-lg font-medium">Can't reach the server</h1>
+            <p className="mt-2 text-sm text-muted">You are still signed in. Check your internet connection, then try again.</p>
+            <button type="button" onClick={auth.retry} className="btn btn-primary mt-5 w-full">Try again</button>
+          </div>
+        </div>
       ) : !auth.user ? (
         <StaffLogin onSignedIn={auth.signIn} expired={auth.expired} />
       ) : (
@@ -324,6 +337,9 @@ function Account({ user, onSignIn, onLogout }) {
       <div className="lg:col-span-2">
         <h1 className="text-2xl font-medium tracking-tight">Your account</h1>
         <p className="mt-1 text-sm text-muted">{user.email} · {ROLE_INFO[user.role]?.label ?? user.role}</p>
+        {user.sessionExpiresAt && (
+          <p className="mt-1 text-sm text-muted">Signed in on this browser until <span className="font-medium text-fg">{new Date(user.sessionExpiresAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</span></p>
+        )}
       </div>
 
       <form onSubmit={changePassword} className="glass rounded-xl p-5">

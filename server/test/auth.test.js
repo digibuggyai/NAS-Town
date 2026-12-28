@@ -188,3 +188,13 @@ test('a session lasts 7 days after the authenticator code, then expires', async 
   assert.ok(days > 6.99 && days <= 7, `session length ${days} days`);
   assert.equal((await get('/admin-only', token)).status, 200, 'a fresh 7-day session is accepted');
 });
+
+test('/auth/me reports when the session ends', async () => {
+  const { issueSession } = await import('../src/auth.js');
+  const boss = await store.findUserByEmail('boss@nastown.test');
+  const me = await get('/auth/me', issueSession(boss));
+  assert.equal(me.status, 200);
+  const days = (me.body.user.sessionExpiresAt - Date.now()) / 86400000;
+  assert.ok(days > 6.99 && days <= 7);
+  assert.equal(me.body.user.passwordHash, undefined);
+});
