@@ -14,7 +14,7 @@ export default function ConfiguratorPage() {
         intro="Answer a few questions about your use case, budget, and performance needs, and our NAS Configurator will recommend the right system and drive setup for you."
       />
       <section className="mx-auto max-w-7xl px-4 pb-28 sm:px-6">
-        <Configurator source="public" params={params} />
+        <Configurator key={params.toString()} source="public" params={params} />
       </section>
     </>
   );

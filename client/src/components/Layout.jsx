@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import Navbar from './Navbar.jsx';
 import Footer from './Footer.jsx';
+import ChatWidget from './ChatWidget.jsx';
 import { MessageCircle, SlidersHorizontal } from 'lucide-react';
 import { digibuggy } from '../data/site.js';
 import { endArrival, gsap, isArriving, reducedMotion, scrollToEl, scrollToTop, ScrollTrigger, useGSAP } from '../lib/motion.js';
@@ -61,6 +62,7 @@ export default function Layout() {
           <SlidersHorizontal className="size-4" aria-hidden /> Build your NAS
         </Link>
       )}
+      <ChatWidget />
       <a
         href={digibuggy.whatsappHref}
         target="_blank"

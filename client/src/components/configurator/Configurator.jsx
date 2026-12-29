@@ -30,6 +30,8 @@ function initialAnswers(P, params) {
   if (params?.get('use') === 'surveillance') a.use = 'surveillance';
   const brand = P.models.find((m) => m.brand.toLowerCase() === params?.get('brand')?.toLowerCase())?.brand;
   if (brand) a.brand = brand;
+  const line = params?.get('line');
+  if (P.driveLines.some((l) => l.name === line)) a.driveLine = line;
   const raid = params?.get('raid');
   if (RAID_LEVELS.includes(raid)) Object.assign(a, { raid, raidAuto: false });
   const model = P.models.find((m) => m.slug === params?.get('model'));

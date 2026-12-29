@@ -4,7 +4,7 @@ import Seo from '../components/Seo.jsx';
 import { digibuggy } from '../data/site.js';
 import { parentCompany } from '../config/siteContent.js';
 
-const UPDATED = '1 December 2026';
+const UPDATED = '29 December 2026';
 const company = parentCompany.legalName;
 
 function Contact() {
@@ -21,11 +21,12 @@ const PRIVACY = [
     <p>NASTOWN (nastown.com) is run by {company} (“we”, “us”). This policy explains what personal data we collect through this website, why, and the choices you have. It is written to meet India’s Digital Personal Data Protection Act, 2023.</p>
   </>],
   ['What we collect', <>
-    <p>We only collect what you type into our forms:</p>
+    <p>We only collect what you type into our forms and chat:</p>
     <ul>
       <li><strong>Enquiry and quotation forms</strong> (contact, rental, service, configurator, talk to an expert): your name, email, phone number, and optionally your company, city and message, plus the NAS configuration you built.</li>
       <li><strong>Coupon requests:</strong> your name, email and optionally your company, phone and message. We issue one coupon per email address.</li>
       <li><strong>Reviews:</strong> your name, rating, review text and optionally your email, city, role and product. Your email is never shown publicly.</li>
+      <li><strong>Chat assistant:</strong> the messages you type. We do not save them on our servers; your browser keeps the chat until you close the tab. Please do not share personal details in the chat.</li>
     </ul>
     <p>We do not use analytics, advertising trackers or tracking cookies on this website.</p>
   </>],
@@ -39,7 +40,7 @@ const PRIVACY = [
     <p>We do not sell your data or use it for advertising.</p>
   </>],
   ['Who we share it with', <>
-    <p>Only with the service providers that run the website for us, and only as needed: our hosting and database providers, and our email delivery provider, which sends quotation and coupon emails. When you tap a WhatsApp link, your conversation happens on WhatsApp under its own privacy policy. Instagram posts shown on our site are loaded from Instagram.</p>
+    <p>Only with the service providers that run the website for us, and only as needed: our hosting and database providers, and our email delivery provider, which sends quotation and coupon emails. Messages you send to our chat assistant are processed by OpenAI to write the reply, together with a coded identifier that helps prevent misuse. When you tap a WhatsApp link, your conversation happens on WhatsApp under its own privacy policy. Instagram posts shown on our site are loaded from Instagram.</p>
     <p>We may disclose data if the law requires it.</p>
   </>],
   ['How long we keep it', <>

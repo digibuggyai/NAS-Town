@@ -43,6 +43,7 @@ export const api = {
   nasPricing: () => request('/nas-pricing'),
   logFinder: (data) => request('/finder', body('POST', data)),
   enquire: (data) => request('/enquiries', body('POST', data)),
+  chat: (messages) => request('/chat', body('POST', { messages })),
   offer: (data) => request('/offers', body('POST', data)),
 
   login: (email, password) => request('/auth/login', body('POST', { email, password })),

@@ -11,6 +11,7 @@ import { adminBlog, publicBlog } from './blog-routes.js';
 import { adminReviews, publicReviews } from './review-routes.js';
 import { bootstrapAdmin } from './auth.js';
 import authRoutes from './auth-routes.js';
+import chat from './chat-routes.js';
 import { rateLimit } from './rate-limit.js';
 
 const app = express();
@@ -47,6 +48,7 @@ app.use('/api/admin', adminReviews);
 app.use('/api/admin', admin);
 app.use('/api', publicBlog);
 app.use('/api', publicReviews);
+app.use('/api', chat);
 app.use('/api', api);
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
 
