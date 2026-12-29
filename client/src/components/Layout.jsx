@@ -3,8 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router';
 import Navbar from './Navbar.jsx';
 import Footer from './Footer.jsx';
 import ChatWidget from './ChatWidget.jsx';
-import { MessageCircle, SlidersHorizontal } from 'lucide-react';
-import { digibuggy } from '../data/site.js';
+import { SlidersHorizontal } from 'lucide-react';
 import { endArrival, gsap, isArriving, reducedMotion, scrollToEl, scrollToTop, ScrollTrigger, useGSAP } from '../lib/motion.js';
 
 export default function Layout() {
@@ -62,16 +61,7 @@ export default function Layout() {
           <SlidersHorizontal className="size-4" aria-hidden /> Build your NAS
         </Link>
       )}
-      <ChatWidget />
-      <a
-        href={digibuggy.whatsappHref}
-        target="_blank"
-        rel="noopener"
-        aria-label={`Chat on WhatsApp: ${digibuggy.whatsapp}`}
-        className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 grid size-12 place-items-center rounded-full bg-[#25d366] text-white shadow-[0_10px_24px_-8px_rgb(37_211_102/0.6)] transition-transform hover:scale-105 sm:right-5 sm:bottom-5 sm:size-14"
-      >
-        <MessageCircle className="size-6 sm:size-7" strokeWidth={2} />
-      </a>
+      <ChatWidget quiet={scrolledPast || pathname.startsWith('/tools/configurator')} />
     </>
   );
 }

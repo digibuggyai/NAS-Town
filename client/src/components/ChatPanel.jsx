@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowRight, MessageCircle, RotateCcw, SendHorizontal, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Bot, MessageCircle, RotateCcw, SendHorizontal, X } from 'lucide-react';
 import { api, formatInr } from '../lib/api.js';
 import { chatBlocks, inlineParts } from '../lib/chatText.js';
 import { waLink } from '../data/site.js';
@@ -139,7 +139,7 @@ export default function ChatPanel({ onClose }) {
       className="fixed inset-x-0 bottom-0 z-[55] flex h-[min(88dvh,44rem)] flex-col overflow-hidden rounded-t-3xl border border-line bg-raised shadow-[0_24px_60px_-20px_rgb(15_23_42/0.45)] sm:inset-x-auto sm:right-5 sm:bottom-5 sm:h-[min(80dvh,40rem)] sm:w-[25rem] sm:rounded-3xl"
     >
       <header className="flex items-center gap-3 border-b border-line px-4 py-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-white"><Sparkles className="size-4.5" aria-hidden /></span>
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-white"><Bot className="size-5" aria-hidden /></span>
         <div className="min-w-0 flex-1">
           <h2 className="text-[0.9375rem] font-semibold text-fg">NASTOWN assistant</h2>
           <p className="text-xs text-muted">AI help with choosing a NAS</p>
