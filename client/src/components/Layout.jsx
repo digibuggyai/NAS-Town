@@ -61,7 +61,7 @@ export default function Layout() {
           <SlidersHorizontal className="size-4" aria-hidden /> Build your NAS
         </Link>
       )}
-      <ChatWidget quiet={scrolledPast || pathname.startsWith('/tools/configurator')} />
+      <ChatWidget quiet={pathname.startsWith('/tools/configurator')} />
     </>
   );
 }
