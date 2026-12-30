@@ -374,6 +374,11 @@
   .robot-bubble { animation: robot-flash 0.45s steps(1, end) both; }
   .robot-cursor { animation: robot-cursor 0.6s steps(1, end) infinite; }
   .robot-ring { animation: robot-ring 1.1s ease-out 3 both; }
+  .robot-float { animation: robot-float 2.6s ease-in-out infinite; }
+  .robot-pulse { animation: robot-pulse 3.2s ease-out infinite; }
+  .robot-idle { animation: robot-look 5s ease-in-out infinite; }
+  .robot-idle .robot-eyes { transform-box: fill-box; transform-origin: center; animation: robot-blink 2.6s steps(1, end) infinite; }
+  .robot-idle .robot-antenna { animation: robot-cursor 1.8s steps(1, end) infinite; }
   .robot-awake { animation: robot-wiggle 0.7s steps(6, end) 2; }
   .robot-awake .robot-eyes { transform-box: fill-box; transform-origin: center; animation: robot-blink 1.4s steps(1, end) infinite; }
   .robot-awake .robot-antenna { animation: robot-cursor 0.4s steps(1, end) 6; }
@@ -387,6 +392,17 @@
 @keyframes robot-ring {
   from { transform: scale(1); opacity: 0.8; }
   to { transform: scale(1.6); opacity: 0; }
+}
+@keyframes robot-float { 50% { translate: 0 -5px; } }
+@keyframes robot-pulse {
+  0%, 40% { transform: scale(1); opacity: 0; }
+  45% { opacity: 0.6; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+@keyframes robot-look {
+  0%, 55%, 100% { transform: rotate(0); }
+  62%, 72% { transform: rotate(-12deg); }
+  80%, 90% { transform: rotate(12deg); }
 }
 @keyframes robot-wiggle {
   0%, 100% { transform: rotate(0); }
