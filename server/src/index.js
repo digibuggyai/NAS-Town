@@ -13,6 +13,7 @@ import { bootstrapAdmin } from './auth.js';
 import authRoutes from './auth-routes.js';
 import chat from './chat-routes.js';
 import { rateLimit } from './rate-limit.js';
+import { errorHandler } from './errors.js';
 
 const app = express();
 const port = process.env.PORT || 4000;
@@ -61,10 +62,7 @@ if (fs.existsSync(clientDist)) {
   });
 }
 
-app.use((err, _req, res, _next) => {
-  console.error(err);
-  res.status(500).json({ error: 'Something went wrong on our side.' });
-});
+app.use(errorHandler);
 
 await store.init();
 await bootstrapAdmin();
