@@ -38,7 +38,7 @@ function Item({ q, a, itemClass, summaryClass, answerClass }) {
   );
 }
 
-export default function Accordion({ items, className = '', itemClass = '', summaryClass = 'py-5 text-[1.05rem]', answerClass = 'measure pb-6 text-muted' }) {
+export default function Accordion({ items, className = '', itemClass = '', summaryClass = 'py-5 text-lg leading-snug font-semibold text-fg sm:text-xl', answerClass = 'measure pb-6 text-[0.9375rem] leading-relaxed text-muted' }) {
   return (
     <div className={className}>
       {items.map(({ q, a }) => (

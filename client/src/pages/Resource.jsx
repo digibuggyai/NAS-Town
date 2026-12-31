@@ -33,8 +33,8 @@ export default function Resource() {
             items={faqs}
             className="grid gap-3"
             itemClass="glass rounded-lg"
-            summaryClass="p-5 text-base font-medium"
-            answerClass="px-5 pb-5 leading-relaxed text-muted"
+            summaryClass="p-5 text-lg leading-snug font-semibold text-fg"
+            answerClass="px-5 pb-5 text-[0.9375rem] leading-relaxed text-muted"
           />
           <p className="mt-10 text-center text-muted">
             Still have a question? <Link to="/about#contact" className="text-fg underline underline-offset-4">Talk to our team</Link>.
