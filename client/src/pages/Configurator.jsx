@@ -1,10 +1,10 @@
-import { useSearchParams } from 'react-router';
 import PageHero from '../components/PageHero.jsx';
 import Configurator from '../components/configurator/Configurator.jsx';
 import Seo from '../components/Seo.jsx';
+import { useUrlParams } from '../lib/hooks.js';
 
 export default function ConfiguratorPage() {
-  const [params] = useSearchParams();
+  const [params] = useUrlParams();
   return (
     <>
       <Seo />

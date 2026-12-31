@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import { ArrowRight, MessageCircle, SlidersHorizontal, X } from 'lucide-react';
 import PageHero from '../components/PageHero.jsx';
 import ProductCard, { ProductGridSkeleton } from '../components/ProductCard.jsx';
 import Button from '../components/Button.jsx';
 import FinalCta from '../sections/FinalCta.jsx';
-import { useProducts } from '../lib/hooks.js';
+import { useProducts, useUrlParams } from '../lib/hooks.js';
 import { usePricing } from '../lib/nas/usePricing.js';
 import { SORTS, applyFilters, filterGroups, readFilters } from '../lib/productFilters.js';
 import { lockScroll } from '../lib/motion.js';
@@ -31,7 +31,7 @@ function Group({ group, value, onPick }) {
 export default function Products() {
   const { data, error, loading } = useProducts({ page: 'products' });
   const { pricing } = usePricing('public');
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useUrlParams();
   const [sheet, setSheet] = useState(false);
   useEffect(() => {
     lockScroll(sheet);

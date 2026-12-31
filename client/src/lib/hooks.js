@@ -1,6 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useSearchParams } from 'react-router';
 import { api } from './api.js';
 import { preloaded, productsPath } from './preload.js';
+
+const NO_PARAMS = new URLSearchParams();
+const never = () => () => {};
+
+export function useUrlParams() {
+  const [params, setParams] = useSearchParams();
+  const hydrated = useSyncExternalStore(never, () => true, () => false);
+  return [hydrated ? params : NO_PARAMS, setParams];
+}
 
 export function useReveal() {
   const ref = useRef(null);
